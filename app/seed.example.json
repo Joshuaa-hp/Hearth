@@ -1,0 +1,170 @@
+{
+  "categories": [
+    {
+      "id": "expense-28",
+      "name": "Bills",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-29",
+      "name": "Mortgage + HOA",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-30",
+      "name": "Pet Care",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-31",
+      "name": "Grocery",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-32",
+      "name": "Eating Out - Sundays",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-33",
+      "name": "Date Night",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-34",
+      "name": "Health/Medical",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-35",
+      "name": "Personal Care Person A",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-36",
+      "name": "Personal Care Person B",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-37",
+      "name": "Personal Spend Person A",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-38",
+      "name": "Personal Spend Person B",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-39",
+      "name": "Transportation Person A",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-40",
+      "name": "Transportation Person A (2)",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-41",
+      "name": "Student Loans Person A",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-42",
+      "name": "Subscriptions",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-43",
+      "name": "Tithe",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-44",
+      "name": "Special Offerings",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-45",
+      "name": "Savings",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-46",
+      "name": "Home Improvement",
+      "kind": "expense"
+    },
+    {
+      "id": "expense-47",
+      "name": "Other",
+      "kind": "expense"
+    },
+    {
+      "id": "income-28",
+      "name": "Person B Paycheck 1",
+      "kind": "income"
+    },
+    {
+      "id": "income-29",
+      "name": "Person A Paycheck 1",
+      "kind": "income"
+    },
+    {
+      "id": "income-30",
+      "name": "Person B Other",
+      "kind": "income"
+    },
+    {
+      "id": "income-31",
+      "name": "Person A Other",
+      "kind": "income"
+    },
+    {
+      "id": "income-32",
+      "name": "Person B Paycheck 2",
+      "kind": "income"
+    },
+    {
+      "id": "income-33",
+      "name": "Person A Paycheck 2",
+      "kind": "income"
+    }
+  ],
+  "template": {
+    "starting": 0,
+    "targets": {
+      "expense-28": 0,
+      "expense-29": 0,
+      "expense-30": 0,
+      "expense-31": 0,
+      "expense-32": 0,
+      "expense-33": 0,
+      "expense-34": 0,
+      "expense-35": 0,
+      "expense-36": 0,
+      "expense-37": 0,
+      "expense-38": 0,
+      "expense-39": 0,
+      "expense-40": 0,
+      "expense-41": 0,
+      "expense-42": 0,
+      "expense-43": 0,
+      "expense-44": 0,
+      "expense-45": 0,
+      "expense-46": 0,
+      "expense-47": 0,
+      "income-28": 0,
+      "income-29": 0,
+      "income-30": 0,
+      "income-31": 0,
+      "income-32": 0,
+      "income-33": 0
+    }
+  },
+  "months": {},
+  "transactions": [],
+  "rules": [],
+  "imports": [],
+  "notes": "Generic starter categories. Set your own monthly targets."
+}
