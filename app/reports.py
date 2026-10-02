@@ -36,13 +36,20 @@ def month_summary(state, month):
     groups = {}
     for kind in ('expense', 'income'):
         group = []
-        for cat in state['categories']:
+        ordered = [c for parent in state['categories'] if not parent.get('parent')
+                   for c in [parent] + [child for child in state['categories'] if child.get('parent') == parent['id']]]
+        for cat in ordered:
             if cat['kind'] != kind:
                 continue
             actual = sum((-1 if t['kind'] == 'refund' else 1) * t['cents']
                          for t in tx if t.get('category') == cat['id'] and
                          (t['kind'] == kind or kind == 'expense' and t['kind'] == 'refund'))
-            group.append({'name': cat['name'], 'planned': plan['targets'].get(cat['id'], 0), 'actual': actual})
+            target = plan['targets'].get(cat['id'], 0)
+            if cat.get('archived') and not actual and not target:
+                continue
+            parent = next((c for c in state['categories'] if c['id'] == cat.get('parent')), None)
+            name = (parent['name'] + ' / ' if parent else '') + cat['name']
+            group.append({'name': name, 'planned': target, 'actual': actual, 'id': cat['id'], 'parent': cat.get('parent', '')})
         uncategorized = [t for t in tx if not t.get('category') and
                          (t['kind'] == kind or kind == 'expense' and t['kind'] == 'refund')]
         if uncategorized:
@@ -93,32 +100,74 @@ class Metrics(Flowable):
             c.setFont('Helvetica', 8); c.drawString(x + 14, 18, foot)
 
 
-class SpendingBars(Flowable):
-    width, height = WIDTH, 170
+def progress_status(planned, actual, kind='expense'):
+    if actual < 0:
+        return 'Net refund ' + money(-actual)
+    if not planned:
+        return ('No income planned' if kind == 'income' else 'Unplanned spending') if actual else 'No target set'
+    percent = actual * 100 / planned
+    if kind == 'income':
+        suffix = ('above plan ' + money(actual-planned)) if actual > planned else ('still expected ' + money(planned-actual))
+        return '{:.0f}% received | '.format(percent) + suffix
+    suffix = ('over budget ' + money(actual-planned)) if actual > planned else ('remaining ' + money(planned-actual))
+    return '{:.0f}% used | '.format(percent) + suffix
 
-    def __init__(self, groups):
+
+class CategoryProgress(Flowable):
+    def __init__(self, category, kind, width=252):
         super().__init__()
-        self.width, self.height = WIDTH, 150
-        self.rows = sorted((g for g in groups if g['actual'] > 0), key=lambda g: -g['actual'])[:6]
+        self.category, self.kind, self.width = category, kind, width
+        style = ParagraphStyle('category-progress', parent=STYLES['cell'],
+                               fontName='Helvetica-Bold' if category.get('subtotal') else 'Helvetica')
+        self.name = Paragraph(escape(category['name']), style)
+        _, self.name_height = self.name.wrap(width, 10000)
+        self.height = self.name_height + 31
 
     def draw(self):
-        c = self.canv
-        if not self.rows:
-            c.setFillColor(PALE); c.roundRect(0, 5, WIDTH, 140, 8, stroke=0, fill=1)
-            c.setFillColor(MUTED); c.setFont('Helvetica', 11)
-            c.drawCentredString(WIDTH / 2, 85, 'No positive net spending recorded for this month.')
-            return
-        scale = max(g['actual'] for g in self.rows)
-        for i, g in enumerate(self.rows):
-            y = 133 - i * 24
-            name = g['name']
-            while stringWidth(name, 'Helvetica', 9) > 172 and len(name) > 2:
-                name = name[:-2] + '…'
-            c.setFillColor(INK); c.setFont('Helvetica', 9); c.drawString(0, y, name)
-            c.setFillColor(LINE); c.roundRect(184, y - 1, 238, 8, 4, stroke=0, fill=1)
-            bar_width = max(1, 238 * g['actual']/scale)
-            c.setFillColor(GREEN); c.roundRect(184, y - 1, bar_width, 8, min(4, bar_width/2), stroke=0, fill=1)
-            c.setFillColor(INK); c.drawRightString(WIDTH, y, money(g['actual']))
+        c, g, w = self.canv, self.category, self.width
+        self.name.drawOn(c, 0, self.height-self.name_height)
+        planned, actual = g['planned'], g['actual']
+        line = 'Planned ' + money(planned) + ' | ' + ('Received ' if self.kind == 'income' else 'Spent ') + money(actual)
+        size = min(8, 8*w/max(stringWidth(line, 'Helvetica', 8), 1))
+        c.setFillColor(MUTED); c.setFont('Helvetica', size); c.drawString(0, 23, line)
+        positive = max(actual, 0)
+        scale = max(planned, positive, 1)
+        c.setFillColor(LINE); c.roundRect(0, 12, w, 6, 3, stroke=0, fill=1)
+        fill = w*positive/scale
+        within = w*min(positive, planned)/scale
+        if within:
+            c.setFillColor(GREEN); c.rect(0, 12, within, 6, stroke=0, fill=1)
+        if fill > within:
+            c.setFillColor(GREEN if self.kind == 'income' else RUST)
+            c.rect(within, 12, fill-within, 6, stroke=0, fill=1)
+        if planned and positive > planned:
+            marker=w*planned/scale
+            c.setStrokeColor(INK); c.setLineWidth(.7); c.line(marker,10,marker,20)
+        status = progress_status(planned,actual,self.kind)
+        c.setFillColor(RUST if self.kind == 'expense' and actual > planned else MUTED)
+        size = min(7, 7*w/max(stringWidth(status, 'Helvetica', 7), 1))
+        c.setFont('Helvetica', size); c.drawString(0, 0, status)
+
+
+def category_progress(groups, kind):
+    items=[]
+    for g in groups:
+        children=[c for c in groups if c.get('parent') == g.get('id') and g.get('id')]
+        if children:
+            items.append(dict(name=g['name']+' total', planned=g['planned']+sum(c['planned'] for c in children),
+                              actual=g['actual']+sum(c['actual'] for c in children), subtotal=True))
+        items.append(dict(g,name=g['name']+(' (general)' if children else '')))
+    rows=[]
+    for i in range(0,len(items),2):
+        rows.append([CategoryProgress(items[i],kind), '',
+                     CategoryProgress(items[i+1],kind) if i+1<len(items) else ''])
+    if not rows:
+        return paragraph('No categories for this type.', 'small')
+    table=Table(rows,colWidths=[252,20,252],hAlign='LEFT')
+    table.setStyle(TableStyle([('VALIGN',(0,0),(-1,-1),'TOP'),
+                              ('LEFTPADDING',(0,0),(-1,-1),0),('RIGHTPADDING',(0,0),(-1,-1),0),
+                              ('TOPPADDING',(0,0),(-1,-1),2),('BOTTOMPADDING',(0,0),(-1,-1),4)]))
+    return table
 
 
 def mini_table(title, pairs):
@@ -131,27 +180,6 @@ def mini_table(title, pairs):
         ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 7),
         ('LINEABOVE', (0, -1), (-1, -1), .5, LINE),
     ]))
-    return table
-
-
-def category_table(groups, kind):
-    rows = [['Category', 'Planned', 'Actual', 'Remaining' if kind == 'expense' else 'Still expected']]
-    rows += [[paragraph(g['name'], 'cell'), paragraph(money(g['planned']), 'num'),
-              paragraph(money(g['actual']), 'num'), paragraph(money(g['planned']-g['actual']), 'num')] for g in groups]
-    planned, actual = sum(g['planned'] for g in groups), sum(g['actual'] for g in groups)
-    rows.append(['Total', money(planned), money(actual), money(planned-actual)])
-    table = Table(rows, colWidths=[245, 93, 93, 93], repeatRows=1, hAlign='LEFT')
-    styles = [
-        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'), ('FONTSIZE', (0, 0), (-1, -1), 9),
-        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white), ('BACKGROUND', (0, 0), (-1, 0), GREEN),
-        ('ALIGN', (1, 0), (-1, -1), 'RIGHT'), ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-        ('LEFTPADDING', (0, 0), (-1, -1), 8), ('RIGHTPADDING', (0, 0), (-1, -1), 8),
-        ('TOPPADDING', (0, 0), (-1, -1), 2), ('BOTTOMPADDING', (0, 0), (-1, -1), 2),
-        ('ROWBACKGROUNDS', (0, 1), (-1, -2), [colors.white, colors.HexColor('#F4F6F0')]),
-        ('BACKGROUND', (0, -1), (-1, -1), PALE), ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
-        ('TEXTCOLOR', (0, -1), (-1, -1), INK), ('LINEABOVE', (0, -1), (-1, -1), .5, LINE),
-    ]
-    table.setStyle(TableStyle(styles))
     return table
 
 
@@ -179,9 +207,7 @@ def build_month_pdf(state, month):
              Metrics([('Income received', money(data['income']), 'Planned '+money(data['planned_income'])),
                       ('Net spending', money(data['spending']), 'Refunds included'),
                       ('Income less spending', money(net), 'Transfers excluded')]),
-             Spacer(1, 16), paragraph('Where your money went', 'section'),
-             paragraph('Largest categories by net spending. The full breakdown follows on page 2.', 'small'),
-             Spacer(1, 6), SpendingBars(data['groups']['expense']), Spacer(1, 6)]
+             Spacer(1, 16)]
     left = mini_table('The spending plan', [('Planned income', money(data['planned_income'])),
                       ('Planned expenses', money(data['planned_spending'])),
                       ('Planned shortfall' if gap < 0 else 'Unallocated income', money(abs(gap)))])
@@ -196,10 +222,13 @@ def build_month_pdf(state, month):
     if data['uncategorized']:
         story += [paragraph('%s transactions still need a category. Their amounts are included in the totals and the Uncategorized rows.' % data['uncategorized'], 'small'), Spacer(1, 6)]
     story += [paragraph('Budget ending balance is a planning calculation, not a reconciled bank balance. Only saved entries dated in this month are included; this report does not establish that every account has been imported.', 'small'),
-              PageBreak(), paragraph('Plan & actuals', 'title'),
-              paragraph(label+' | '+('Saved monthly targets' if data['saved_plan'] else 'Original workbook targets; no saved plan for this month'), 'subtitle'),
-              Spacer(1, 14), paragraph('Expenses', 'section'), category_table(data['groups']['expense'], 'expense'),
-              Spacer(1, 14), paragraph('Income', 'section'), category_table(data['groups']['income'], 'income'),
-              Spacer(1, 12), paragraph('Expense actuals include refunds as reductions. A negative remaining amount means spending exceeded the target; negative still expected means income exceeded its target. Transfers do not appear in these category totals.', 'small')]
+              Spacer(1, 16), paragraph('Income - planned & received', 'section'),
+              category_progress(data['groups']['income'], 'income'),
+              PageBreak(), paragraph('Your spending plan', 'title'),
+              paragraph(label+' | '+('Saved monthly targets' if data['saved_plan'] else 'Starter targets; no saved plan for this month'), 'subtitle'),
+              Spacer(1, 8), paragraph('Planned '+money(data['planned_spending'])+' | Spent '+money(data['spending']), 'section'),
+              paragraph('Green shows spending within the plan. Red shows spending over the plan; the marker is the planned limit. Refunds reduce spending. Group totals summarize their general row and subcategories.', 'small'),
+              Spacer(1, 10), category_progress(data['groups']['expense'], 'expense'),
+              Spacer(1, 8), paragraph('All active categories are included, plus historical categories with spending or planned amounts. Transfers/card payments are excluded. Zero-target categories show unplanned spending when applicable.', 'small')]
     doc.build(story, onFirstPage=page_frame, onLaterPages=page_frame)
     return out.getvalue()

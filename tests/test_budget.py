@@ -217,12 +217,105 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(sum(c['actual'] for c in result['groups']['income']),102500)
         before=copy.deepcopy(state)
         pdf=PdfReader(io.BytesIO(reports.build_month_pdf(state,'2026-09')))
-        self.assertEqual(len(pdf.pages),2)
+        self.assertGreaterEqual(len(pdf.pages),2)
         text='\n'.join(p.extract_text() for p in pdf.pages)
         for value in ('September 2026','$1,025.00','$180.00','$845.00','$968.45','Uncategorized','Saved monthly targets'):
             self.assertIn(value,text)
         self.assertNotIn('$9,999.99',text)
         self.assertEqual(state,before)
+
+    def test_import_save_skips_repeats_but_keeps_distinct_source_occurrences(self):
+        raw=b'Date,Description,Amount\n09/01/2026,SAMPLE SHOP,-20\n09/01/2026,SAMPLE SHOP,-20\n'
+        preview=server.preview(self.payload(raw))
+        rows=[{k:v for k,v in r.items() if k not in ('include','duplicate','review_reason','reviewed','source_line','bank_category')} for r in preview['rows']]
+        body=dict(rows=rows,hash=preview['hash'],name='sample.csv',revision=0)
+        result=server.save_import(body)
+        self.assertEqual(result['added'],2)
+        body['revision']=result['revision']
+        result=server.save_import(body)
+        self.assertEqual((result['added'],result['skipped'],len(result['state']['transactions'])),(0,2,2))
+        self.assertEqual(result['revision'],1)
+        self.assertEqual(len(result['state']['imports']),1)
+        body['revision']=0
+        with self.assertRaisesRegex(ValueError,'another tab'):
+            server.save_import(body)
+
+    def test_partial_import_allows_remaining_occurrence(self):
+        raw=b'Date,Description,Amount\n09/01/2026,SAMPLE SHOP,-20\n09/01/2026,SAMPLE SHOP,-20\n'
+        preview=server.preview(self.payload(raw))
+        row={k:v for k,v in preview['rows'][0].items() if k not in ('include','duplicate','review_reason','reviewed','source_line','bank_category')}
+        server.save_import(dict(rows=[row],hash=preview['hash'],name='partial.csv',revision=0))
+        again=server.preview(self.payload(raw))
+        self.assertEqual([r['duplicate'] for r in again['rows']],[True,False])
+
+    def test_old_client_cannot_append_saved_fingerprint(self):
+        preview=server.preview(self.payload())
+        rows=[{k:v for k,v in r.items() if k not in ('include','duplicate','review_reason','reviewed','source_line','bank_category')} for r in preview['rows']]
+        result=server.save_import(dict(rows=rows,hash=preview['hash'],name='sample.csv',revision=0))
+        state=result['state']
+        state['transactions'].append(dict(rows[0],id='different-id'))
+        with self.assertRaisesRegex(ValueError,'cannot be added again'):
+            server.save_state(state,result['revision'])
+        self.assertEqual(len(server.get_state()['state']['transactions']),len(rows))
+
+    def test_subcategory_validation_and_report_totals(self):
+        state=server.get_state()['state']
+        state['categories'] += [dict(id='housing',name='Housing',kind='expense'),
+                                dict(id='hoa',name='HOA',kind='expense',parent='housing')]
+        state['template']['targets'].update(housing=10000,hoa=5000)
+        server.validate(state)
+        report=reports.month_summary(state,'2026-09')
+        self.assertEqual(report['planned_spending'],15000)
+        self.assertIn('Housing / HOA',[c['name'] for c in report['groups']['expense']])
+        state['categories'][-2]['parent']='hoa'
+        with self.assertRaisesRegex(ValueError,'top-level'):
+            server.validate(state)
+        state['categories'][-2].pop('parent')
+        state['categories'][-1]['parent']='income-28'
+        with self.assertRaisesRegex(ValueError,'same type'):
+            server.validate(state)
+
+    def test_pdf_spending_breakdown_includes_zero_and_last_category(self):
+        from pypdf import PdfReader
+        state=server.get_state()['state']
+        state['categories'].append(dict(id='last',name='Last zero spending category',kind='expense'))
+        pdf=PdfReader(io.BytesIO(reports.build_month_pdf(state,'2026-09')))
+        text='\n'.join(p.extract_text() for p in pdf.pages)
+        self.assertEqual(text.count('Last zero spending category'),1)
+
+    def test_progress_status_handles_over_zero_and_refunds(self):
+        self.assertEqual(reports.progress_status(10000,15000),'150% used | over budget $50.00')
+        self.assertEqual(reports.progress_status(10000,2500),'25% used | remaining $75.00')
+        self.assertEqual(reports.progress_status(0,2500),'Unplanned spending')
+        self.assertEqual(reports.progress_status(0,0),'No target set')
+        self.assertEqual(reports.progress_status(10000,-2500),'Net refund $25.00')
+        self.assertIn('150% received',reports.progress_status(10000,15000,'income'))
+
+    def test_delete_batches_are_month_scoped_and_allow_reimport(self):
+        preview=server.preview(self.payload())
+        rows=[{k:v for k,v in r.items() if k not in ('include','duplicate','review_reason','reviewed','source_line','bank_category')} for r in preview['rows']]
+        result=server.save_import(dict(rows=rows,hash=preview['hash'],name='sample.csv',revision=0))
+        state=result['state']
+        state['transactions'].append(dict(rows[0],id='october',date='2026-10-01',fingerprint='other-source'))
+        state['months']['2026-09']=copy.deepcopy(state['template'])
+        revision=server.save_state(state,result['revision'])
+        original_plan=copy.deepcopy(state['months'])
+        for ids in (['october'],['unknown']):
+            with self.assertRaisesRegex(ValueError,'chosen month'):
+                server.delete_transactions(dict(month='2026-09',ids=ids,revision=revision))
+        with self.assertRaisesRegex(ValueError,'another tab'):
+            server.delete_transactions(dict(month='2026-09',ids=[rows[0]['id']],revision=0))
+        result=server.delete_transactions(dict(month='2026-09',ids=[rows[0]['id']],revision=revision))
+        self.assertEqual(result['deleted'],1)
+        self.assertEqual(len(result['state']['transactions']),3)
+        result=server.delete_transactions(dict(month='2026-09',ids=None,revision=result['revision']))
+        self.assertEqual(result['deleted'],2)
+        self.assertEqual([t['id'] for t in result['state']['transactions']],['october'])
+        self.assertEqual(result['state']['months'],original_plan)
+        again=server.preview(self.payload())
+        self.assertTrue(all(r['include'] for r in again['rows']))
+        with server.connect() as db:
+            self.assertGreater(db.execute('SELECT count(*) FROM history').fetchone()[0],0)
 
     def test_pdf_large_category_list_does_not_drop_rows(self):
         from pypdf import PdfReader

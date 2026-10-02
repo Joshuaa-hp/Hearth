@@ -76,8 +76,18 @@ def validate(state):
             raise ValueError('Invalid or duplicate category.')
         ids.add(cat['id'])
     kinds = {c['id']: c['kind'] for c in categories}
+    by_id = {c['id']: c for c in categories}
+    for cat in categories:
+        parent = cat.get('parent', '')
+        if parent and (parent not in ids or parent == cat['id'] or
+                       by_id[parent].get('parent') or kinds[parent] != cat['kind']):
+            raise ValueError('Subcategories need a top-level parent of the same type.')
+        if type(cat.get('archived', False)) is not bool:
+            raise ValueError('Invalid archived category flag.')
     def plan(p):
         integer(p['starting'], True)
+        if not isinstance(p.get('excluded', []), list) or any(k not in ids for k in p.get('excluded', [])):
+            raise ValueError('Unknown excluded plan category.')
         for key, value in p['targets'].items():
             if key not in ids:
                 raise ValueError('Unknown budget category.')
@@ -126,6 +136,11 @@ def save_state(state, revision):
         old_revision, old_payload = db.execute('SELECT revision,payload FROM state WHERE id=1').fetchone()
         if old_revision != revision:
             raise ValueError('This budget changed in another tab. Reload the page before saving again.')
+        old_state = json.loads(old_payload)
+        old_counts = Counter(t.get('fingerprint') for t in old_state['transactions'] if t.get('fingerprint'))
+        new_counts = Counter(t.get('fingerprint') for t in state['transactions'] if t.get('fingerprint'))
+        if any(n > max(1, old_counts[fingerprint]) for fingerprint, n in new_counts.items()):
+            raise ValueError('Already-saved import rows cannot be added again. Reload for the updated import review.')
         db.execute('INSERT INTO history VALUES (?, ?, ?)', (old_revision, datetime.now().isoformat(), old_payload))
         db.execute('DELETE FROM history WHERE revision < ?', (old_revision - 19,))
         db.execute('UPDATE state SET revision=?, payload=? WHERE id=1', (revision + 1, json.dumps(state)))
@@ -177,7 +192,7 @@ def preview(body):
         sig = signature(row)
         occurrences[sig] = occurrences.get(sig, 0) + 1
         row['fingerprint'] = hashlib.sha256((sig + '|' + str(occurrences[sig])).encode()).hexdigest()
-        row['duplicate'] = repeated or row['fingerprint'] in known or sig in known_signatures
+        row['duplicate'] = row['fingerprint'] in known or (sig in known_signatures and exact_counts[sig] == 1)
         row['include'] = not row['duplicate']
         if row['duplicate']:
             reason = 'Matches a saved transaction or a previously imported file. Excluded by default.'
@@ -190,7 +205,7 @@ def preview(body):
         row['review_reason'] = reason
         row['reviewed'] = False
         for rule in state['rules']:
-            if row['kind'] != 'transfer' and rule['match'].casefold() in row['description'].casefold() and cat_kinds[rule['category']] == ('income' if row['kind'] == 'income' else 'expense'):
+            if row['kind'] != 'transfer' and not next(c for c in state['categories'] if c['id'] == rule['category']).get('archived') and rule['match'].casefold() in row['description'].casefold() and cat_kinds[rule['category']] == ('income' if row['kind'] == 'income' else 'expense'):
                 row['category'] = rule['category']
                 break
     if repeated:
@@ -199,6 +214,57 @@ def preview(body):
     if review_count:
         warnings.append('%s rows need a duplicate or similar-payment check. Repeated rows within this file remain selected; review each selected flagged row or deselect it before saving.' % review_count)
     return {'rows': rows, 'warnings': warnings, 'text': extracted, 'unparsed': unparsed, 'hash': file_hash, 'name': name}
+
+
+def save_import(body):
+    """Ignore already saved source occurrences, including retries and overlapping previews."""
+    snapshot = get_state()
+    if snapshot['revision'] != body['revision']:
+        raise ValueError('This budget changed in another tab. Reload before saving the import.')
+    state = snapshot['state']
+    known = {t.get('fingerprint') for t in state['transactions'] if t.get('fingerprint')}
+    ids = {t['id'] for t in state['transactions']}
+    added = 0
+    for row in body['rows']:
+        fingerprint = row.get('fingerprint', '')
+        bounded_text(fingerprint, 100)
+        if fingerprint in known or row['id'] in ids:
+            continue
+        state['transactions'].append(row)
+        known.add(fingerprint)
+        ids.add(row['id'])
+        added += 1
+    bounded_text(body['hash'], 100)
+    bounded_text(body['name'], 300)
+    if added and not any(i['hash'] == body['hash'] for i in state['imports']):
+        state['imports'].append({'hash': body['hash'], 'name': body['name']})
+    revision = save_state(state, snapshot['revision']) if added else snapshot['revision']
+    return {'state': state, 'revision': revision, 'added': added, 'skipped': len(body['rows'])-added}
+
+
+def delete_transactions(body):
+    month = body.get('month', '')
+    if not isinstance(month, str) or not re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', month):
+        raise ValueError('Choose a valid budget month for deletion.')
+    snapshot = get_state()
+    if snapshot['revision'] != body['revision']:
+        raise ValueError('This budget changed in another tab. Reload before deleting transactions.')
+    state = snapshot['state']
+    monthly = {t['id'] for t in state['transactions'] if t['date'].startswith(month)}
+    ids = body.get('ids')
+    if ids is None:
+        selected = monthly
+    else:
+        if not isinstance(ids, list) or any(not isinstance(i, str) for i in ids):
+            raise ValueError('Choose valid transaction IDs.')
+        selected = set(ids)
+        if not selected.issubset(monthly):
+            raise ValueError('Selected transactions must belong to the chosen month. Reload and try again.')
+    if not selected:
+        raise ValueError('No transactions selected for deletion.')
+    state['transactions'] = [t for t in state['transactions'] if t['id'] not in selected]
+    revision = save_state(state, snapshot['revision'])
+    return {'state': state, 'revision': revision, 'deleted': len(selected)}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -268,6 +334,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, preview(body))
             elif self.path == '/api/save':
                 self.send(200, {'revision': save_state(body['state'], body['revision'])})
+            elif self.path == '/api/import':
+                self.send(200, save_import(body))
+            elif self.path == '/api/delete-transactions':
+                self.send(200, delete_transactions(body))
             else:
                 self.send(404, {'error': 'Not found'})
         except (ValueError, KeyError, TypeError, OverflowError) as exc:

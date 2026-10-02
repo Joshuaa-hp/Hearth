@@ -12,7 +12,7 @@ The current computer already has the required Python runtime and PDF library thr
 
 1. Select the budget month.
 2. Open **Import & review**, name the account, choose checking/savings or credit card, and select a Chase CSV or PDF. Use the same account nickname on every import. For PDFs, enter the statement ending date.
-3. Review the rows and totals. Correct dates, descriptions, positive amounts, types, and categories. Matches to saved transactions start deselected. **Select all** includes every row, even matches and rows hidden by the review filter. **Mark selected as reviewed** checks Reviewed only for rows whose Save box is checked, including selected hidden rows. Each row also has its own Reviewed checkbox. Marking reviewed does not select a row for saving. Selected flagged rows must be reviewed before saving. Including a match to an already saved transaction adds another copy; it does not replace the existing one. Bulk category assignment affects selected rows of the matching type; category edits keep the table in place.
+3. Review the rows and totals. Correct dates, descriptions, positive amounts, types, and categories. Matches to saved transactions start deselected. **Select all** includes every row, even matches and rows hidden by the review filter. **Mark selected as reviewed** checks Reviewed only for rows whose Save box is checked, including selected hidden rows. Each row also has its own Reviewed checkbox. Marking reviewed does not select a row for saving. Selected flagged rows must be reviewed before saving. Saving skips rows whose source fingerprints are already stored, even after Select all. This does not update the saved category; use Transactions to edit existing rows. Bulk category assignment affects selected rows of the matching type; category edits keep the table in place.
 4. Check the review confirmation and save. Posting dates determine the month each transaction belongs to.
 5. Use **Transactions** to edit, delete, or manually add entries. Change a saved transaction's category directly in its dropdown; it saves immediately. Filter for **Needs a category** to finish uncategorized rows. Transfers remain excluded and have no category dropdown; change their type using Edit when necessary.
 6. Adjust targets and the starting balance under **Monthly plan**, then save. Future months initially use the original template. **Copy previous month** copies a saved plan, including its starting balance; adjust that balance as needed.
@@ -21,7 +21,7 @@ The current computer already has the required Python runtime and PDF library thr
 
 ### Monthly PDF report
 
-Select the budget month and choose **Export month PDF**. The report has two pages with the original category set: a monthly overview with income, net spending, largest spending categories, spending plan, and budget balance; then full planned/actual/remaining expense and income tables. Refunds reduce expenses; transfers/card payments are excluded; uncategorized entries remain visible and included in totals. Only saved data is exported, so save plan changes and imports first. It is a budget summary, not an itemized transaction list; use the CSV for every transaction. If you add many categories or long names, the PDF adds pages instead of dropping rows.
+Select the budget month and choose **Export month PDF**. The report has two pages with the standard category set: a monthly overview with income progress bars, net spending, spending plan, and budget balance; then every expense category and subcategory with planned and spent amounts and progress bars. Green marks spending within the plan, red marks overspending, and a limit marker shows the planned amount when overspent. Each bar also labels the percentage used and remaining or over-budget amount. Refunds reduce expenses; transfers/card payments are excluded; uncategorized entries remain visible and included in totals. Only saved data is exported, so save plan changes and imports first. It is a budget summary, not an itemized transaction list; use the CSV for every transaction. If you add many categories or long names, the PDF adds pages instead of dropping rows.
 
 PDF generation uses the local reportlab library and sends no data to a third party. Downloaded PDFs contain household financial information. The example under output/pdf reflects the saved data at the time it was generated; use the app button for an up-to-date report.
 
@@ -31,7 +31,7 @@ New clones use `app/seed.example.json`, containing generic categories and zero t
 
 ## Calculation rules
 
-Opening the app does not clear saved months. It initially displays the current calendar month; choose September (or any other working month) in the month picker to view that month's saved entries. History stays on this computer. Transactions, overview totals, and CSV export use the selected month only. Import previews can include multiple months because files may span statement periods; selected rows are saved under their own dates.
+Opening the app does not clear saved months. It remembers the last selected month in this browser; a new browser starts with the previous calendar month. After an import, it keeps the selected month if that month occurs in the selected rows, otherwise switches to the latest month in those rows. For multi-month imports, the save notice lists the other months. History stays on this computer. Transactions, overview totals, and CSV export use the selected month only. Import previews can include multiple months because files may span statement periods; selected rows are saved under their own dates.
 
 - All money is stored as integer cents, displayed in USD.
 - Expense: increases spending in its category.
@@ -106,3 +106,29 @@ Start with [DEVELOPMENT.md](DEVELOPMENT.md), then [PLAN.md](PLAN.md). Private hi
 ## Git and moving between machines
 
 The private GitHub repository stores source code and sanitized documentation only. It does not sync budgets, statements, exports, backups, or local seeds. Clone the repository, follow setup above, and transfer a budget backup separately through a private channel if needed. Never force-add ignored financial files. Review `git diff --cached` before every commit.
+
+## Categories, subcategories, and removing plan items
+
+In Categories & rules, create a top-level category such as Housing, then add Mortgage and HOA with Housing selected as Parent. Existing categories can be moved under a parent using their Parent dropdown and Save names. Two levels are supported; parents and children must have the same income/expense type. Selectors and exports use the full path, such as Housing / HOA. Group totals sum general and subcategory entries once; adding a parent does not move existing transactions automatically.
+
+Monthly plan has Remove for each row and Add to this month for removed categories. Removal sets that month's target to zero; actual spending remains visible and other months are unchanged. Use Create a category to add something new. Save monthly plan persists target edits.
+
+Archive in Categories & rules removes a category from new transaction choices and clears its starter target and matching merchant rules. Saved monthly plans and historical transactions are preserved. Archive or move children before archiving a parent. Show archived categories exposes Restore. Archived categories with historical spending or planned amounts still appear in the applicable monthly report.
+
+## Merchant rules explained
+
+A rule such as description contains TRADER JOE -> Grocery suggests Grocery on future imports, regardless of capitalization. The first matching rule with the right income/expense type wins. Transfer/card-payment rows stay transfers. You can choose a subcategory and override any suggestion during review. Rules do not change already saved transactions. To change priority, remove and re-add rules in the desired order.
+
+## Repairing old duplicate saves
+
+Earlier versions allowed Select all to add already-saved rows again. The Transactions screen now offers Review saved duplicates when rows share a source fingerprint. Review each group's category, type, date, amount, and note, choose the version to keep, then confirm Keep selected versions. The newest stored copy is initially selected; inspect it before confirming. Only extras in the selected month are removed, and the previous state remains in local recovery history. Keep a downloaded backup before cleanup. Similar legitimate purchases with different source-occurrence fingerprints are not combined.
+
+Import saving now happens on the server with revision checks, fingerprint deduplication, and a UI submission lock. Generic saves also reject increasing duplicate fingerprint counts, protecting against older tabs. Account nicknames and date/description differences still matter when comparing different source exports; continue reviewing potential matches.
+
+The PDF includes every active expense category, full subcategory paths, and planned-versus-actual progress bars for income and expenses. It is normally two pages and expands when necessary. Zero-value archived categories are omitted.
+
+## Bulk transaction deletion
+
+In Transactions, use the row checkboxes to select a batch, or Select all filtered rows to select every matching row in the selected month, including other pages. Selection persists across filters/pages within that month; the selected count includes hidden selected rows. Clear selection resets it. Delete selected previews the number and month, then asks for confirmation. Clear month deletes all transactions in that month, including rows hidden by search or filters. Categories, merchant rules, and monthly plans are kept. Selection resets when you change months.
+
+Deletion saves the prior state in local recovery history. Reimporting deleted activity is supported; the fingerprint checks compare against remaining transactions. An old import record may still produce a previously-imported-file notice, but it does not exclude deleted rows. Download a backup for longer-term recovery.

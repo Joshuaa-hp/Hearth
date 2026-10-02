@@ -21,3 +21,19 @@ Only the generic zero-target seed is versioned. A private app/seed.json takes pr
 ## Future work
 
 Improve import compatibility with reviewed examples; local OCR remains future work. Home-lab hosting is planned only after the local workflow is stable and authentication, encrypted transport, and backups are designed. The current server is for local use.
+
+## Import safety and category hierarchy update
+
+POST /api/import deduplicates selected source fingerprints against saved transactions and within a submitted batch. Generic save_state rejects increases in duplicate fingerprint counts so stale clients cannot reproduce the issue. Legitimate repeated source rows retain occurrence-specific fingerprints. Saved duplicate cleanup is explicit user review; household data is not automatically rewritten.
+
+Categories now accept optional parent and archived fields; validation limits hierarchy to two levels of the same kind. Plans accept optional excluded IDs for month-only removal. Historical plans and transactions are preserved when archiving. The selected month persists in browser localStorage and import completion moves to an imported month. A fresh browser defaults to the previous month.
+
+Run Python tests plus `node --test tests/test_ui.cjs`. Frontend tests exercise submission locking, month selection, archive history preservation, month-only removal, and duplicate cleanup. Browser checks used an isolated synthetic SQLite database. PDF spending summaries include all categories in two columns, with full names wrapping and extra pages as needed.
+
+## Progress PDF and batch deletion
+
+The PDF now uses CategoryProgress flowables in a splittable two-column layout for all income/expense categories, preserving full names and group totals. Amounts show planned and spent/received values; percentage and remaining/over-budget text supplements the bars. Red overflow and a planned-limit marker handle overspending; zero targets and net refunds have explicit labels. Standard categories fit two pages; expanded or long category names paginate.
+
+POST /api/delete-transactions accepts revision, month, and optional ids (null clears the month). It validates all selected IDs belong to that month, uses optimistic save_state and recovery history, and returns the updated state. UI row selection spans filtered pages and is cleared when switching months. Clear month ignores filters. Tests cover scope, stale revisions, cross-month rejection, preserved plans, and successful reimport after deletion.
+
+The user authorized a fresh-start reset of all active transactions. A private versioned JSON safety backup was saved in ignored data/ before reset; active transactions and import records were cleared while budget settings remained. Test deletions use a separate synthetic database.
