@@ -99,6 +99,7 @@ test('removed plan targets stay zero and copying targets preserves the starting 
   await page.getByRole('button', { name: 'Plan', exact: true }).click();
   await page.getByRole('button', { name: 'Remove Groceries from this month', exact: true }).click();
   await page.getByRole('button', { name: 'Save plan', exact: true }).click();
+  await expect(page.locator('.save-state')).toHaveText('Saved plan');
   await expect(page.getByRole('status')).toContainText('Monthly plan saved');
   await expect(page.getByLabel('Groceries target in dollars', { exact: true })).toHaveValue('0.00');
   await expect(page.getByLabel('Groceries target in dollars', { exact: true })).toBeDisabled();
@@ -113,6 +114,7 @@ test('removed plan targets stay zero and copying targets preserves the starting 
     '77.00',
   );
   await page.getByRole('button', { name: 'Save plan', exact: true }).click();
+  await expect(page.locator('.save-state')).toHaveText('Saved plan');
   await expect(page.getByRole('status')).toContainText('Monthly plan saved');
   await page.reload();
   await page.getByRole('button', { name: 'Plan', exact: true }).click();

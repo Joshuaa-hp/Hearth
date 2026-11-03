@@ -77,6 +77,18 @@ final class HearthPersistenceTests: XCTestCase {
         XCTAssertTrue(element.waitForExistence(timeout: 10))
         reveal(element)
         element.tap()
+        let keyboardVisible = app.keyboards.firstMatch.waitForExistence(timeout: 10)
+        if !keyboardVisible {
+            let screenshot = XCTAttachment(screenshot: app.screenshot())
+            screenshot.name = "Keyboard missing after field tap"
+            screenshot.lifetime = .keepAlways
+            add(screenshot)
+            let hierarchy = XCTAttachment(string: app.debugDescription)
+            hierarchy.name = "Native focus hierarchy"
+            hierarchy.lifetime = .keepAlways
+            add(hierarchy)
+        }
+        XCTAssertTrue(keyboardVisible, "A real tap must show the software keyboard before typing. Run the dedicated simulator with its hardware keyboard disconnected.")
         element.typeText(text)
     }
 

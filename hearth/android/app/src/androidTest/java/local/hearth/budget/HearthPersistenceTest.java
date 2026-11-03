@@ -7,9 +7,9 @@ import static androidx.test.espresso.web.webdriver.DriverAtoms.findElement;
 import static androidx.test.espresso.web.webdriver.DriverAtoms.getText;
 import static androidx.test.espresso.web.webdriver.DriverAtoms.webClick;
 import static androidx.test.espresso.web.webdriver.DriverAtoms.webKeys;
-import static org.hamcrest.Matchers.anything;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
@@ -118,7 +118,7 @@ public class HearthPersistenceTest {
         do {
             try {
                 onWebView().withElement(findElement(Locator.XPATH, xpath))
-                    .check(webMatches(getText(), anything()));
+                    .check(webMatches(getText(), notNullValue(String.class)));
                 return;
             } catch (RuntimeException | AssertionError error) {
                 last = error;

@@ -184,6 +184,11 @@ jobs:
           appendFileSync(process.env.GITHUB_OUTPUT, `device_id=${device.udid}\n`);
           console.log(`Selected ${device.name}`);
           NODE
+      - name: Prepare the simulator software keyboard
+        run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcrun simctl boot '${{ steps.simulator.outputs.device_id }}'
+          xcrun simctl bootstatus '${{ steps.simulator.outputs.device_id }}' -b
       - name: Run native launch and persistence checks
         run: >-
           xcodebuild test -project ios/App/App.xcodeproj -scheme App
@@ -195,9 +200,17 @@ jobs:
           CODE_SIGNING_ALLOWED=NO
       - name: Keep synthetic simulator failure details
         if: failure()
+        run: |
+          if [ -d build/ios-smoke.xcresult ]; then
+            xcrun xcresulttool export attachments --path build/ios-smoke.xcresult --output-path build/ios-smoke-attachments || true
+          fi
+      - name: Upload synthetic simulator failure details
+        if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ios-smoke-failure
-          path: hearth/build/ios-smoke.xcresult
+          path: |
+            hearth/build/ios-smoke.xcresult
+            hearth/build/ios-smoke-attachments
           retention-days: 1
           if-no-files-found: ignore

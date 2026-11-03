@@ -152,6 +152,27 @@ The icon PNGs are rendered from the local SVG. `npm run icons` recreates them wi
 
 ## Licenses and release gates
 
+### Dependency audit on 2026-11-03
+
+The production dependency audit reports zero advisories. The full audit reports four moderate package entries from two underlying advisories. They belong to this development-only chain:
+
+```text
+@capacitor/cli 8.6.0
+  rimraf 6.1.3
+    glob 13.0.6
+      minimatch 10.2.6
+```
+
+The glob issue can continue a filesystem walk after an abort. The patched glob version starts at 14.0.2. [Primary advisory](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4).
+
+The minimatch issue can use excessive CPU and memory when a caller accepts a hostile pattern with optimization level 2 or higher. The patched minimatch version starts at 11.0.1. [Primary advisory](https://github.com/advisories/GHSA-g3hv-75wg-m249).
+
+All four lockfile entries have `dev: true`. They do not run in the installed budget or parse statement contents. The reviewed Capacitor CLI cleanup calls use synchronous project paths without `glob: true`. Its rimraf wrapper only calls glob when that option is set. Hearth's `cap sync` and `cap update` commands do not use those archive or migration cleanup calls.
+
+The latest verified Capacitor CLI and rimraf versions still use the affected dependency range. npm suggests a breaking downgrade to Capacitor CLI 4.8.2. That version does not fit this Capacitor 8 project. No downgrade, forced audit fix, or cross-major override was applied. Recheck these development advisories when the CLI dependency range is updated. Keep the production audit as a separate release check.
+
+### Bundled notices
+
 The build creates `THIRD_PARTY_NOTICES.txt` from installed production package licenses. It includes optional production paths, so it can list more packages than a particular browser session loads. PDF.js and font licenses are also kept beside their local assets.
 
 Noto Sans files come from the official [Noto repository](https://github.com/notofonts/noto-fonts). They use SIL Open Font License 1.1. The full notice is in `public/fonts/OFL.txt`. SHA-256:
