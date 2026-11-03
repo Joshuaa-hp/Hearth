@@ -38,6 +38,10 @@ test('native runtime is bundled and permits only its local bridge origin', async
   assert.equal(config.ios.limitsNavigationsToAppBoundDomains, true);
   assert.equal(config.loggingBehavior, 'none');
   assert.equal(config.plugins.CapacitorHttp.enabled, false);
+  assert.equal(config.plugins.Keyboard.resize, 'native');
+  assert.equal(config.plugins.Keyboard.resizeOnFullScreen, undefined);
+  const keyboardSetup = await read('src/platform/native-keyboard.ts');
+  assert.match(keyboardSetup, /await Keyboard\.setAccessoryBarVisible\(\{ isVisible: true \}\)/);
   const info = await read('ios/App/App/Info.plist');
   assert.match(
     info,

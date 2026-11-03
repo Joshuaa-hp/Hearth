@@ -33,6 +33,7 @@
     "@capacitor/core": "8.6.0",
     "@capacitor/filesystem": "8.1.5",
     "@capacitor/ios": "8.6.0",
+    "@capacitor/keyboard": "8.0.6",
     "@capacitor/share": "8.0.3",
     "jspdf": "4.2.1",
     "pdfjs-dist": "5.4.624",

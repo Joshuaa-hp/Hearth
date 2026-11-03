@@ -111,6 +111,7 @@ final class HearthPersistenceTests: XCTestCase {
             add(hierarchy)
         }
         XCTAssertTrue(keyboardVisible, "A real tap must show the software keyboard before typing. Run the dedicated simulator with its hardware keyboard disconnected.")
+        waitForSettledGeometry(element)
         element.typeText(text)
         if element.elementType != .secureTextField {
             let value = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", text), object: element)
@@ -120,7 +121,9 @@ final class HearthPersistenceTests: XCTestCase {
 
     private func reveal(_ element: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 10))
+        var observations: [String] = []
         for _ in 0..<8 {
+            waitForSettledGeometry(element)
             let webView = app.webViews.firstMatch
             let visible = webView.frame.intersection(app.windows.firstMatch.frame)
             let keyboard = app.keyboards.firstMatch
@@ -139,28 +142,58 @@ final class HearthPersistenceTests: XCTestCase {
                     }
                 }
             }
+            // A page pan can move the dialog partly outside the WebView.
+            // Start the drag inside its remaining visible bounds so the
+            // dialog receives the gesture instead of the outer page.
+            let dialog = app.otherElements.matching(NSPredicate(format: "label ENDSWITH %@", ", web dialog")).firstMatch
+            let uncovered = CGRect(x: visible.minX, y: visible.minY, width: visible.width, height: max(0, bottom - visible.minY))
+            let scrollArea = dialog.exists ? uncovered.intersection(dialog.frame) : uncovered
+            XCTAssertFalse(scrollArea.isNull || scrollArea.isEmpty, "The dialog must have a visible area for a real scroll gesture.")
             let target = element.frame
             let aboveKeyboard = (!keyboardPresent || !keyboard.frame.intersects(target))
                 && !accessoryFrames.contains(where: { $0.intersects(target) })
-            let horizontallyInside = target.minX >= visible.minX && target.maxX <= visible.maxX
-            let insideVisibleArea = horizontallyInside && target.minY >= visible.minY + 12
-                && target.maxY <= bottom - 12
+            let horizontallyInside = target.minX >= scrollArea.minX && target.maxX <= scrollArea.maxX
+            let insideVisibleArea = horizontallyInside && target.minY >= scrollArea.minY + 12
+                && target.maxY <= scrollArea.maxY - 12
             if element.isHittable && aboveKeyboard && insideVisibleArea { return }
 
             XCTAssertTrue(horizontallyInside, "The field must fit the visible WebView width before a vertical scroll can reveal it.")
-            let availableHeight = bottom - visible.minY
+            let availableHeight = scrollArea.height
             XCTAssertGreaterThan(availableHeight, 120, "There must be room above the keyboard for a real scroll gesture.")
-            let lowerY = bottom - min(44, availableHeight * 0.15)
-            let upperY = visible.minY + min(90, availableHeight * 0.25)
-            let targetAbove = target.minY < visible.minY + 12
+            let lowerY = scrollArea.maxY - min(44, availableHeight * 0.15)
+            let upperY = scrollArea.minY + min(90, availableHeight * 0.25)
+            let targetAbove = target.minY < scrollArea.minY + 12
             let startY = targetAbove ? upperY : lowerY
             let endY = targetAbove ? lowerY : upperY
             let appFrame = app.frame
             let origin = app.coordinate(withNormalizedOffset: .zero)
-            let start = origin.withOffset(CGVector(dx: visible.midX - appFrame.minX, dy: startY - appFrame.minY))
-            let end = origin.withOffset(CGVector(dx: visible.midX - appFrame.minX, dy: endY - appFrame.minY))
+            observations.append("WebView=\(visible) dialog=\(dialog.exists ? dialog.frame : .null) keyboard=\(keyboardPresent ? keyboard.frame : .null) toolbars=\(accessoryFrames) target=\(target) gestureArea=\(scrollArea) drag=\(startY)->\(endY)")
+            let start = origin.withOffset(CGVector(dx: scrollArea.midX - appFrame.minX, dy: startY - appFrame.minY))
+            let end = origin.withOffset(CGVector(dx: scrollArea.midX - appFrame.minX, dy: endY - appFrame.minY))
             start.press(forDuration: 0.05, thenDragTo: end)
         }
+        let geometry = XCTAttachment(string: observations.joined(separator: "\n"))
+        geometry.name = "Bounded dialog gesture geometry"
+        geometry.lifetime = .keepAlways
+        add(geometry)
         XCTFail("The requested control must become fully visible above the keyboard after bounded real scroll gestures.")
+    }
+
+    private func waitForSettledGeometry(_ element: XCUIElement) {
+        var previous: [CGRect] = []
+        var unchangedSince = Date()
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate { [self] _, _ in
+            let keyboard = app.keyboards.firstMatch
+            let current = [app.webViews.firstMatch.frame, element.frame, keyboard.exists ? keyboard.frame : .null]
+            if current != previous {
+                previous = current
+                unchangedSince = Date()
+                return false
+            }
+            // The native plugin applies its resize after the keyboard animation.
+            return Date().timeIntervalSince(unchangedSince) >= 0.75
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 8), .completed,
+            "The WebView, target, and keyboard frames must settle before a real tap or drag.")
     }
 }

@@ -98,19 +98,18 @@ jobs:
         run: |
           test -e /dev/kvm
           sudo chmod 666 /dev/kvm
+          # This isolated Ubuntu job does not use the preinstalled .NET SDK.
+          # The API 36 image still requested 6 GiB after a smaller AVD setting.
+          test "$GITHUB_ACTIONS" = true
+          test "$RUNNER_OS" = Linux
+          sudo rm -rf -- /usr/share/dotnet
+          df -h "$RUNNER_TEMP"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/hearth-avd"
           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           mkdir -p "$ANDROID_AVD_HOME"
           sdkmanager 'system-images;android-36;google_apis;x86_64'
           echo no | avdmanager create avd --force --name hearth-ci --path "$ANDROID_AVD_HOME/hearth-ci.avd" --package 'system-images;android-36;google_apis;x86_64'
           test -f "$ANDROID_AVD_HOME/hearth-ci.ini"
-          node --input-type=module <<'NODE'
-          import { readFileSync, writeFileSync } from 'node:fs';
-          import { join } from 'node:path';
-          const config = join(process.env.ANDROID_AVD_HOME, 'hearth-ci.avd', 'config.ini');
-          const content = readFileSync(config, 'utf8').replace(/^disk\.dataPartition\.size=.*\r?\n?/gm, '');
-          writeFileSync(config, `${content}\ndisk.dataPartition.size=2G\n`);
-          NODE
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -x hearth-ci
           adb start-server
           "$ANDROID_HOME/emulator/emulator" -avd hearth-ci -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -memory 2048 -cores 2 > "$RUNNER_TEMP/hearth-emulator.log" 2>&1 &
