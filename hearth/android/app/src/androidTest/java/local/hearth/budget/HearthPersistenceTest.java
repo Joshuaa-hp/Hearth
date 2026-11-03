@@ -22,6 +22,8 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.util.Base64;
 import android.view.KeyEvent;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.webkit.WebView;
 import androidx.test.core.app.ActivityScenario;
@@ -33,6 +35,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -49,6 +52,7 @@ public class HearthPersistenceTest {
     private static final String SAMPLE = "Native restart sample";
     private static final String TRANSACTIONS = "//button[normalize-space(.)='Transactions']";
     private static final String SAVED = "//button[normalize-space(.)='" + SAMPLE + "']";
+    private static WebView testWebView;
 
     @Test
     public void phase1_createBudgetAndSaveSyntheticTransaction() {
@@ -74,8 +78,8 @@ public class HearthPersistenceTest {
             click("//button[normalize-space(.)='Settings']");
             click("//button[normalize-space(.)='Export backup']");
             installBackupProbe();
-            enterPassword("Backup password", "Synthetic test password 2026!");
-            enterPassword("Repeat password", "Synthetic test password 2026!");
+            enterNative("//label[contains(normalize-space(.),'Backup password')]/input", "Synthetic test password 2026!");
+            enterNative("//label[contains(normalize-space(.),'Repeat password')]/input", "Synthetic test password 2026!");
             onWebView().check(webMatches(Atoms.script(
                 "function(){var form=document.querySelector('dialog[open] form');return !!form&&form.checkValidity();}",
                 Atoms.castOrDie(Boolean.class)), is(true)));
@@ -130,12 +134,13 @@ public class HearthPersistenceTest {
         withScenario("phase3-import", scenario -> {
             click(TRANSACTIONS);
             click("//button[normalize-space(.)='Import file']");
-            onWebView().withElement(findElement(Locator.XPATH, "//label[contains(normalize-space(.),'Account nickname')]/input"))
-                .perform(clearElement()).perform(webKeys("Native PDF card"));
-            onWebView().withElement(findElement(Locator.XPATH, "//label[contains(normalize-space(.),'Account type')]/select"))
-                .perform(webClick());
-            androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withText("Credit card"))
-                .perform(androidx.test.espresso.action.ViewActions.click());
+            enterNative("//label[contains(normalize-space(.),'Account nickname')]/input", "Native PDF card");
+            nativeTapWeb("//label[contains(normalize-space(.),'Account type')]/select");
+            nativeTapText("Credit card");
+            waitForBoolean("function(){return document.querySelector('.import-setup select').value==='card';}",
+                "The real native option tap must select Credit card.");
+            waitForBoolean("function(){return document.querySelector('.import-setup input').value==='Native PDF card';}",
+                "The controlled account name must remain after the option change rerenders the form.");
 
             String base64 = Base64.encodeToString(syntheticPdf(), Base64.NO_WRAP);
             // This instrumentation-only Atom supplies a local File. It does not
@@ -206,7 +211,7 @@ public class HearthPersistenceTest {
     private static void withScenario(String phase, Consumer<ActivityScenario<MainActivity>> body) {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             final WebView[] view = new WebView[1];
-            scenario.onActivity(activity -> view[0] = activity.getBridge().getWebView());
+            scenario.onActivity(activity -> { view[0] = activity.getBridge().getWebView(); testWebView = view[0]; });
             try {
                 body.accept(scenario);
             } catch (RuntimeException | AssertionError failure) {
@@ -214,16 +219,19 @@ public class HearthPersistenceTest {
                 // ActivityScenario.close() would otherwise replace them with Home.
                 captureFailure(phase, failure, view[0]);
                 throw failure;
+            } finally {
+                testWebView = null;
             }
         }
     }
 
     private static void installBackupProbe() {
         String source = "function(){"
-            + "var p={startedAt:Date.now(),submitted:false,events:[],errors:[]};window.__hearthBackupProbe=p;"
+            + "var p={startedAt:Date.now(),submitted:false,passwordInputEvents:0,untrustedPasswordEvents:0,events:[],errors:[]};window.__hearthBackupProbe=p;"
             + "function event(kind,name,state,extra){if(p.events.length<64)p.events.push({kind:kind,name:name,state:state,at:Date.now(),extra:extra||null});}"
             + "function errorInfo(e){return {name:String(e&&e.name||'Error').slice(0,80),code:String(e&&e.code||'').slice(0,80)};}"
             + "document.addEventListener('submit',function(){p.submitted=true;},true);"
+            + "document.addEventListener('input',function(e){if(e.target.type==='password'){p.passwordInputEvents++;if(!e.isTrusted)p.untrustedPasswordEvents++;}},true);"
             + "window.addEventListener('error',function(e){if(p.errors.length<16)p.errors.push(errorInfo(e.error));});"
             + "window.addEventListener('unhandledrejection',function(e){if(p.errors.length<16)p.errors.push(errorInfo(e.reason));});"
             + "['importKey','deriveKey','encrypt'].forEach(function(name){"
@@ -385,9 +393,126 @@ public class HearthPersistenceTest {
             .perform(clearElement()).perform(webKeys(value));
     }
 
-    private static void enterPassword(String label, String value) {
-        onWebView().withElement(findElement(Locator.XPATH, "//label[contains(normalize-space(.),'" + label + "')]/input"))
-            .perform(clearElement()).perform(webKeys(value));
+    private static void enterNative(String xpath, String value) {
+        nativeTapWeb(xpath);
+        waitForNativeInputValue(xpath, "");
+        // Send real Android key events. webKeys can change a password's DOM
+        // value without notifying React's controlled input state.
+        InstrumentationRegistry.getInstrumentation().sendStringSync(value);
+        waitForNativeInputValue(xpath, value);
+    }
+
+    private static void waitForNativeInputValue(String xpath, String value) {
+        String check = "function(xpath,expected){var node=document.evaluate(xpath,document,null,XPathResult.FIRST_ORDERED_NODE_TYPE,null).singleNodeValue;"
+            + "return !!node&&document.activeElement===node&&node.value===expected;}";
+        long deadline = SystemClock.uptimeMillis() + 5000;
+        do {
+            Boolean matches = onWebView().perform(Atoms.transform(
+                Atoms.scriptWithArgs(check, Arrays.<Object>asList(xpath, value)), Atoms.castOrDie(Boolean.class))).get();
+            if (Boolean.TRUE.equals(matches)) return;
+            SystemClock.sleep(200);
+        } while (SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError("Native typing must update the intended synthetic input.");
+    }
+
+    private static void nativeTapWeb(String xpath) {
+        String read = "function(xpath){var node=document.evaluate(xpath,document,null,XPathResult.FIRST_ORDERED_NODE_TYPE,null).singleNodeValue;"
+            + "if(!node)throw new Error('Test control absent');var r=node.getBoundingClientRect(),v=window.visualViewport;"
+            + "var modal=document.querySelector('dialog[open]'),m=modal?modal.getBoundingClientRect():null;"
+            + "return JSON.stringify({left:r.left,top:r.top,width:r.width,height:r.height,viewportWidth:innerWidth,"
+            + "offsetX:v?.offsetLeft||0,offsetY:v?.offsetTop||0,disabled:node.matches(':disabled'),"
+            + "modal:m?{left:m.left,top:m.top,width:m.width,height:m.height}:null});}";
+        for (int attempt = 0; attempt < 8; attempt++) {
+            try {
+                String json = onWebView().perform(Atoms.transform(
+                    Atoms.scriptWithArgs(read, Collections.<Object>singletonList(xpath)), Atoms.castOrDie(String.class))).get();
+                JSONObject geometry = new JSONObject(json);
+                assertTrue("The native tap target must be enabled", !geometry.getBoolean("disabled"));
+                Rect frame = new Rect(), visible = new Rect();
+                InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+                    int[] location = new int[2];
+                    testWebView.getLocationOnScreen(location);
+                    frame.set(location[0], location[1], location[0] + testWebView.getWidth(), location[1] + testWebView.getHeight());
+                    testWebView.getGlobalVisibleRect(visible);
+                    Rect window = new Rect();
+                    testWebView.getWindowVisibleDisplayFrame(window);
+                    assertTrue("The native WebView must intersect the keyboard-free window", visible.intersect(window));
+                });
+                double scale = frame.width() / geometry.getDouble("viewportWidth");
+                double offsetX = geometry.getDouble("offsetX"), offsetY = geometry.getDouble("offsetY");
+                float x = (float) (frame.left + (geometry.getDouble("left") - offsetX) * scale);
+                float y = (float) (frame.top + (geometry.getDouble("top") - offsetY) * scale);
+                float width = (float) (geometry.getDouble("width") * scale);
+                float height = (float) (geometry.getDouble("height") * scale);
+                if (!geometry.isNull("modal")) {
+                    JSONObject modal = geometry.getJSONObject("modal");
+                    int left = (int) (frame.left + (modal.getDouble("left") - offsetX) * scale);
+                    int top = (int) (frame.top + (modal.getDouble("top") - offsetY) * scale);
+                    Rect modalFrame = new Rect(left, top, left + (int) (modal.getDouble("width") * scale), top + (int) (modal.getDouble("height") * scale));
+                    assertTrue("The modal must intersect the visible native WebView", visible.intersect(modalFrame));
+                }
+                if (x >= visible.left && x + width <= visible.right && y >= visible.top + 4 && y + height <= visible.bottom - 4) {
+                    nativePointer(x + width / 2, y + height / 2, x + width / 2, y + height / 2, false);
+                    return;
+                }
+                assertTrue("There must be room for a native scroll inside the visible control container", visible.height() > 120);
+                float upper = visible.top + visible.height() * 0.2f;
+                float lower = visible.top + visible.height() * 0.8f;
+                boolean above = y < visible.top + 4;
+                nativePointer(visible.exactCenterX(), above ? upper : lower,
+                    visible.exactCenterX(), above ? lower : upper, true);
+                SystemClock.sleep(250);
+            } catch (org.json.JSONException error) {
+                throw new AssertionError("The read-only native tap geometry must be valid.", error);
+            }
+        }
+        throw new AssertionError("The requested web control must become visible after bounded native gestures.");
+    }
+
+    private static void nativePointer(float fromX, float fromY, float toX, float toY, boolean drag) {
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        long down = SystemClock.uptimeMillis();
+        int steps = drag ? 10 : 1;
+        for (int step = 0; step <= steps + 1; step++) {
+            int action = step == 0 ? MotionEvent.ACTION_DOWN : step == steps + 1 ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE;
+            float fraction = Math.min(1f, (float) step / steps);
+            MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
+                fromX + (toX - fromX) * fraction, fromY + (toY - fromY) * fraction, 0);
+            event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            try { assertTrue("Android must accept the real pointer event", instrumentation.getUiAutomation().injectInputEvent(event, true)); }
+            finally { event.recycle(); }
+            if (drag) SystemClock.sleep(30);
+        }
+        instrumentation.waitForIdleSync();
+    }
+
+    private static void nativeTapText(String text) {
+        long deadline = SystemClock.uptimeMillis() + 5000;
+        do {
+            AccessibilityNodeInfo root = InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();
+            if (root != null) for (AccessibilityNodeInfo node : root.findAccessibilityNodeInfosByText(text)) {
+                if (node.isVisibleToUser() && text.contentEquals(node.getText() == null ? "" : node.getText())) {
+                    Rect bounds = new Rect();
+                    node.getBoundsInScreen(bounds);
+                    if (!bounds.isEmpty()) {
+                        nativePointer(bounds.exactCenterX(), bounds.exactCenterY(), bounds.exactCenterX(), bounds.exactCenterY(), false);
+                        return;
+                    }
+                }
+            }
+            SystemClock.sleep(200);
+        } while (SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError("The native option must appear before selection: " + text);
+    }
+
+    private static void waitForBoolean(String script, String message) {
+        long deadline = SystemClock.uptimeMillis() + 5000;
+        do {
+            Boolean value = onWebView().perform(Atoms.script(script, Atoms.castOrDie(Boolean.class))).get();
+            if (Boolean.TRUE.equals(value)) return;
+            SystemClock.sleep(200);
+        } while (SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError(message);
     }
 
     private static void click(String xpath) {

@@ -140,6 +140,29 @@ Existing browser-store tests use a synthetic IndexedDB implementation. Native re
 
 The root agent owns build, browser, CI, and native execution results. Use [STATUS.md](STATUS.md) for current counts. At this review point, native compiler passes existed, but native execution was not a pass. Later results must name the tested commit, operating system, device or simulator, and scenario.
 
+### Native backup diagnosis at checkpoint `2792878`
+
+The root agent reported manual save and process-restart checks passing on both native platforms at this checkpoint. Backup cancellation checks still failed. This reviewer inspected the failure captures and the crypto, file, share, and test code. No production source changed during this diagnosis.
+
+The iOS screenshot `41E349AF-5AB9-498E-8924-66FE46FC4E4C.png` already shows the native share sheet. It displays the encrypted backup file name, `JSON · 1 KB`, and the Copy and Save to Files actions. The matching accessibility capture `7A5EF42E-5CB0-49A2-8EC7-06CEB8C4A779.txt` contains a `Popover`, `ShareSheet.RemoteContainerView`, and `PopoverDismissRegion`. It has no share-sheet Close button. The test waits for that absent button. Encryption and temporary-file creation reached native share presentation. Cancellation, removal of that temporary file, and decryption of the actual native file were not proved by this failed test.
+
+Android's `phase4/dom.json` reports a secure `https://localhost` context and available crypto and export plugins. It also reports password lengths `[0,0]`, an invalid form, and the 12-character password error. Its probe records a submit but no crypto or export-plugin call. `status.json` reports zero export folders. This failure occurs before key derivation or sharing.
+
+The Android test uses Espresso `webKeys` to fill both passwords. Its pre-submit DOM validity check passes. The backup fields are controlled React inputs. Their submitted values come from React state. In contrast, manual transaction fields use `defaultValue` and read `FormData` at submit. This difference explains why DOM changes alone can pass the manual transaction flow but fail the backup flow.
+
+This reviewer ran a focused browser probe against the built app on temporary loopback origin `http://127.0.0.1:4186/`. It used a fresh browser context, blocked service workers, and created only an empty synthetic budget. The probe changed no source file.
+
+| Probe | Observed result |
+| --- | --- |
+| Assign each password with `field.value`, then dispatch a bubbling `input` event | Both DOM lengths were 29. Form validity was true. Export then showed the 12-character error and reset both DOM lengths to zero. |
+| Use the native `HTMLInputElement.prototype.value` setter, then dispatch bubbling `input` and `change` events | Export produced an encrypted backup download. |
+
+This reproduces the controlled-state symptom. It supports a test-input correction. It does not execute the exact Android Atom or prove Android software-keyboard entry. React's installed value-tracking code also explains why a script assignment can update the DOM tracker without updating component state. Keep password validation and encryption unchanged.
+
+The smallest test corrections are separate. The iOS test must detect the actual share sheet and dismiss its exposed popover region with a real gesture. It must then confirm that the sheet closes, the backup form becomes enabled, no success reminder appears, and the private export copy is removed. Android must deliver input that updates the controlled field state. Prefer real native input where practical. If a test-only DOM setter is used, label that limit and verify that the value survives a React render before submission. Continue checking crypto progress, chooser presentation, cancellation, and bounded cache retention.
+
+The Android PDF phase stopped while selecting the account type. This backup diagnosis provides no evidence of a parser defect. The root agent owns the corrected native rerun and its final result.
+
 ## Open release gates
 
 | Priority | Gate | Evidence needed |

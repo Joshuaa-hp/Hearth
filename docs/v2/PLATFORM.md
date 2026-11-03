@@ -156,7 +156,7 @@ xcodebuild test -project ios/App/App.xcodeproj -scheme App -configuration Debug 
 
 The simulator test result must be checked separately from the compile result. A simulator pass is not a physical iPhone test.
 
-Android has two synthetic instrumentation phases in `local.hearth.budget.HearthPersistenceTest`. Build and install the debug app and its test APK once on a fresh dedicated emulator. Run phase 1. Force-stop the app from the host. Run phase 2 in a separate instrumentation call. Do not clear or reinstall its data between those phases.
+Android has four synthetic instrumentation phases in `local.hearth.budget.HearthPersistenceTest`. Build and install the debug app and its test APK once on a fresh dedicated emulator. Run phase 1. Force-stop the app from the host. Run phase 2 in a separate instrumentation call. Do not clear or reinstall its data between those phases. Run the PDF and backup checks as separate phases so one failure does not hide the other results.
 
 ```text
 adb shell am instrument -w -e class local.hearth.budget.HearthPersistenceTest#phase1_createBudgetAndSaveSyntheticTransaction local.hearth.budget.test/androidx.test.runner.AndroidJUnitRunner
@@ -164,11 +164,17 @@ adb shell am force-stop local.hearth.budget
 adb shell am instrument -w -e class local.hearth.budget.HearthPersistenceTest#phase2_verifySavedTransactionAfterProcessRestart local.hearth.budget.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
-Phase 1 creates a budget and a synthetic transaction. It also requests a password-encrypted backup, checks the native share chooser, cancels, and checks that the backup reminder stays unchanged. It accepts confirmed cleanup or a clear unconfirmed result with a bounded private-cache expiry. It logs that branch without file contents. Phase 2 checks the saved row after the process restart. These tests use Espresso-Web as a test-only dependency. They do not need an app reset hook. Check each instrumentation result for failures.
+Phase 1 creates a budget and a synthetic transaction. Phase 2 checks the saved row after the process restart. These tests use Espresso-Web as a test-only dependency. They do not need an app reset hook. Check each instrumentation result for failures.
 
 `phase3_parseAndSaveSyntheticPdfWithNativeWorker` then supplies an 873-byte PDF generated inside the Java test. A test-only Espresso-Web Atom assigns a local `File` to the input and dispatches its change event. The user interface chooses an explicit card account and type. Real Review and Save actions parse and save the row. A worker probe requires a same-origin module worker, a `GetTextContent` request, replies, and no worker error. A main-thread fallback does not satisfy that check. The test also presses native Back on an unsaved review, cancels the leave prompt, and checks that the row remains after Activity and WebView recreation.
 
 This phase does not test the Android document picker. Its fixture is one unencrypted page with a standard Western font. It does not test scans, OCR, image decoding, CJK character maps, arbitrary layouts, power loss, or a second full process restart after PDF save. The fixture and probe passed a separate desktop Chrome check. Native Android execution must be recorded separately.
+
+`phase4_verifyEncryptedBackupCancellation` requests a password-encrypted backup, checks the native share chooser, cancels, and checks that the backup reminder stays unchanged. It accepts confirmed cleanup or a clear unconfirmed result with a bounded private-cache expiry. It logs that branch without file contents. It does not depend on the selected month.
+
+Controlled account and password inputs use real Android pointer and key events. Read-only JavaScript checks geometry, focus, and values. It does not set those values or select an account option. The PDF file assignment remains the explicit test-only picker substitute. A failed Android phase captures the live screen, window tree, and bounded DOM diagnostics under private `files/native-smoke/` before closing its Activity. Passwords, plugin arguments, backup bytes, and file contents are omitted.
+
+CI run 41640061037 for `2792878` passed Android save and process-restart phases. The iOS test also saved and verified its transaction after a process restart. Its screenshot shows the native encrypted-file share popover. The full iOS test failed because it expected a nonexistent Close button. Android's account-select gesture and controlled password entry also had test defects. The corrected tests still require a new native run. These results do not prove physical-device behavior or complete PDF/share coverage.
 
 The official App plugin forwards native Android Back presses to the UI. The UI decides whether to close a dialog, confirm unsaved changes, return to Month, or exit. Browser and iOS hosts keep their normal navigation behavior.
 

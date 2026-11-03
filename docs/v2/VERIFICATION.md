@@ -171,3 +171,22 @@ Four hosting checks inspect actual HTML, worker, and WASM responses. They reject
 Remote run `41637649406` passed its 27-flow web suite in both engines. Android now starts its emulator, creates a budget, and saves a manual transaction. Phase 1 then failed because no native share chooser was observed within 30 seconds. The current log does not establish its cause. The next test captures the live error before Activity cleanup and separates sharing from restart and PDF phases.
 
 The same run compiled iOS with Keyboard 8.0.6, but its manual simulator boot step timed out before the test. No keyboard runtime result comes from this run. The next workflow keeps the software-keyboard setting and lets `xcodebuild test` manage simulator startup, with parallel testing disabled.
+
+### Morning review, November 3 at about 7:15 a.m.
+
+The completed remote run `41640061037` tests code checkpoint `279287854cfab685524c8112864d2b342dd0572b`.
+
+- Web job `125931010252` passes formatting, production build, 114 unit tests, shell/native-configuration checks, and 32 user flows in each of Chromium and WebKit.
+- Android job `125931009848` compiles both app and instrumentation APK. Its packaged app has no Internet permission. Phase 1 saves a manual transaction. Phase 2 verifies it after an external process stop. Both report `OK (1 test)`.
+- Android phase 3 fails before parsing. Espresso cannot find the native `Credit card` option after opening the account-type control. This is not evidence of a parser failure. Phase 4 independently fails to observe the native encrypted-backup chooser within 30 seconds. The artifact `13233635309` contains live synthetic failure diagnostics.
+- iOS job `125931010286` compiles. Its simulator creates a budget, saves the synthetic transaction, terminates and relaunches the app, and verifies the saved description and amount. It reaches the encrypted-backup check and fails at `HearthPersistenceTests.swift:83`: no native share-sheet Close control appears within 30 seconds. This closes the prior manual-save keyboard failure. It does not establish backup success or cancellation behavior. The failure artifact is `13232133665`.
+
+Both complete native jobs remain failed. Physical devices, minimum OS versions, actual document pickers, share receivers, and store distribution remain unverified. The next step is to inspect the captured failure state before changing product code or test expectations. No household records were used.
+
+### Review of the morning native failure artifacts
+
+The iOS screenshot `41E349AF-5AB9-498E-8924-66FE46FC4E4C.png` shows the generated encrypted JSON backup in a native share sheet. Its accessibility tree includes `ActivityListView`, `ShareSheet.RemoteContainerView`, and `PopoverDismissRegion`. The expected Close button does not exist in this presentation. The failure is in sheet detection and dismissal. This evidence proves presentation, but it does not prove receiver delivery or cancellation cleanup.
+
+Android's live phase-4 DOM capture shows a submitted form, zero-length password controls, the 12-character validation error, no crypto probe events, and no temporary export folder. A separate synthetic browser probe reproduced this sequence by assigning DOM input values without updating React's controlled state. HTML validity passed before submission; React then restored empty values and the encryption helper rejected the empty password. Native input events are the next verification step. Password validation and encryption code remain unchanged.
+
+The repository metadata still reports private visibility. PR #1 is open and draft, with main at `7ceee09fa7160c2a7e1a41f56395a71a6319f908`. The tracked v1 app and tests have no diff from main. A tracked-path scan found no household CSV, PDF, workbook, database, seed, environment file, or signing key.

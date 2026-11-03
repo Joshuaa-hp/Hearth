@@ -153,3 +153,11 @@ An iOS CI screenshot showed that automatic Date focus opened a calendar over the
 At a 390-pixel Chrome viewport, the transaction heading received focus. Date and amount controls each measured 324 pixels. Dialog content width equalled its scroll width. This is browser evidence. It does not prove the iOS fix; native rerun and physical-device checks remain required.
 
 Startup now checks required runtime features before importing App or opening storage. Unsupported runtimes receive a local update message. Runtime unit tests and final native results belong in the main verification record.
+
+## Native evidence from CI 2792878
+
+Root reports that manual transaction save and restart checks passed on the iOS and Android CI test targets. This is native CI evidence, not a physical-device or screen-reader result.
+
+The iOS backup screenshot and accessibility tree show a system Popover containing `ShareSheet.RemoteContainerView`, a JSON filename ending in `-encrypted`, and Save to Files. Native share presentation was reached. The test instead waited for a Close button that was absent. The underlying disabled Preparing backup state is expected while the app awaits the share result. Share cancellation and cleanup still require a successful test.
+
+The Android failure stopped before any recorded WebCrypto call. Its later capture shows empty password controls and a minimum-length validation error. HTML validity before submission does not prove that controlled input state received the test's synthetic input. The native input-delivery test is being corrected. This evidence does not establish a UI, encryption, or native-share defect. No production UI change was made for this failure.

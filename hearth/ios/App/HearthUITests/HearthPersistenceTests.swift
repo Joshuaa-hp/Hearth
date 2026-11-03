@@ -79,11 +79,27 @@ final class HearthPersistenceTests: XCTestCase {
         reveal(makeBackup)
         makeBackup.tap()
 
-        let closeShare = app.buttons.matching(identifier: "Close").firstMatch
-        XCTAssertTrue(closeShare.waitForExistence(timeout: 30), "Encrypted backup generation must open the native share sheet.")
-        closeShare.tap()
+        let shareSheet = app.otherElements.matching(identifier: "ActivityListView").firstMatch
+        XCTAssertTrue(shareSheet.waitForExistence(timeout: 30), "Encrypted backup generation must open the native share sheet.")
+        let caption = app.otherElements.matching(identifier: "LP.CaptionBar.TopCaption").firstMatch
+        XCTAssertTrue(caption.waitForExistence(timeout: 5))
+        XCTAssertTrue(caption.label.hasPrefix("hearth-backup-") && caption.label.hasSuffix("-encrypted"),
+            "The native sheet must show the encrypted backup file.")
+        let dismissRegion = app.otherElements.matching(identifier: "PopoverDismissRegion").firstMatch
+        XCTAssertTrue(dismissRegion.waitForExistence(timeout: 5), "The native share popover must expose its outside dismissal region.")
+        let popover = app.popovers.firstMatch
+        XCTAssertTrue(popover.exists)
+        let outsideY = (app.frame.minY + popover.frame.minY) / 2
+        XCTAssertGreaterThan(outsideY, app.frame.minY + 20)
+        XCTAssertLessThan(outsideY, popover.frame.minY)
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: app.frame.width / 2, dy: outsideY - app.frame.minY)).tap()
+        let sheetGone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: shareSheet)
+        XCTAssertEqual(XCTWaiter.wait(for: [sheetGone], timeout: 15), .completed, "An outside native tap must cancel the share popover.")
         let cancelBackup = app.buttons.matching(identifier: "Cancel").firstMatch
         XCTAssertTrue(cancelBackup.waitForExistence(timeout: 15), "Canceling the share must leave the backup dialog open.")
+        let formReady = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: cancelBackup)
+        XCTAssertEqual(XCTWaiter.wait(for: [formReady], timeout: 10), .completed, "The canceled export must release the backup form.")
         XCTAssertFalse(app.staticTexts["Backup file is ready. Keep it in a safe place."].exists)
         cancelBackup.tap()
         let reminder = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "You have not requested a backup")).firstMatch

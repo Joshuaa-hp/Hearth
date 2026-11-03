@@ -157,8 +157,8 @@ jobs:
             for phase in phase1 phase2 phase3-import phase3-reopen phase4; do
               mkdir -p "build/android-smoke/$phase"
               for file in screen.png active-window.json dom.json status.json screen-capture-error.txt active-window-capture-error.txt dom-capture-error.txt; do
-                if ! adb exec-out run-as local.hearth.budget cat "files/native-smoke/$phase/$file" > "build/android-smoke/$phase/$file" 2>/dev/null; then
-                  rm -f -- "build/android-smoke/$phase/$file"
+                if adb shell run-as local.hearth.budget test -f "files/native-smoke/$phase/$file" >/dev/null 2>&1; then
+                  adb exec-out run-as local.hearth.budget cat "files/native-smoke/$phase/$file" > "build/android-smoke/$phase/$file"
                 fi
               done
             done
@@ -230,6 +230,13 @@ jobs:
           -only-testing:HearthUITests
           -parallel-testing-enabled NO
           CODE_SIGNING_ALLOWED=NO
+      - name: Check canceled iOS export cleanup
+        run: |
+          app_container=$(xcrun simctl get_app_container '${{ steps.simulator.outputs.device_id }}' local.hearth.budget data)
+          export_cache="$app_container/Library/Caches/hearth-exports"
+          test -d "$export_cache"
+          test -z "$(find "$export_cache" -mindepth 1 -print -quit)"
+          echo 'The canceled native export left no temporary file or export folder.'
       - name: Keep synthetic simulator failure details
         if: failure()
         run: |
