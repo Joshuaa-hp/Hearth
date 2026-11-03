@@ -75,6 +75,7 @@ The declared native baseline is iOS 16.4 and Android WebView 110. Minimum-versio
 
 ## Continue work
 
+- [GitHub identity](../GITHUB-IDENTITY.md): required `Joshuaa-hp` account and checks before repository changes.
 - [STATUS.md](STATUS.md): current state and work controls.
 - [PRODUCT-PLAN.md](PRODUCT-PLAN.md): scope and release gates.
 - [ARCHITECTURE.md](ARCHITECTURE.md): technical choices and limits.

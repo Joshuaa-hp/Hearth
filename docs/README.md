@@ -107,6 +107,8 @@ Start with [DEVELOPMENT.md](DEVELOPMENT.md), then [PLAN.md](PLAN.md). Private hi
 
 ## Git and moving between machines
 
+Only `Joshuaa-hp` may make commits and GitHub changes for this project. Read [GITHUB-IDENTITY.md](GITHUB-IDENTITY.md) before Git work. Configure and verify each new clone and each authentication route separately.
+
 The private GitHub repository stores source code and sanitized documentation only. It does not sync budgets, statements, exports, backups, or local seeds. Clone the repository, follow setup above, and transfer a budget backup separately through a private channel if needed. Never force-add ignored financial files. Review `git diff --cached` before every commit.
 
 ## Categories, subcategories, and removing plan items

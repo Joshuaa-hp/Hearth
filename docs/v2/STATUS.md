@@ -7,7 +7,8 @@ Date: November 3, 2026. Time zone: America/Los_Angeles.
 Foundation verification finished on November 3 at about 8:02 a.m. The tested code and test checkpoint is `4c5c947` on `codex/hearth-v2`. Run `41666041473` is complete and successful. Its web, Android, and iOS jobs all pass. The iOS job required one retry after a launch timeout before any app test started. Later changes only update these handoff records.
 
 - Repository: [Joshuaa-hp/Hearth](https://github.com/Joshuaa-hp/Hearth). The rename was verified. The repository is private.
-- Draft pull request: [Hearth v2 foundation](https://github.com/Joshuaa-hp/Hearth/pull/1).
+- Draft pull request: [Hearth v2 foundation](https://github.com/Joshuaa-hp/Hearth/pull/2), created by `Joshuaa-hp`.
+- Use only `Joshuaa-hp` for commits and remote changes. Read [GITHUB-IDENTITY.md](../GITHUB-IDENTITY.md) before GitHub work. The former connector-created draft is closed. The existing commit authors and committers were already correct.
 - Main still contains the existing app. The new app is in `hearth/`. The existing app and household data remain unchanged.
 - All project records are under `docs/`. Current v2 instructions start in [README.md](README.md).
 - Joshua's morning answers and follow-up sharing request are recorded in [QUESTIONS.md](QUESTIONS.md). He confirmed optional household invitations, relative iPhone/iPad test targets, and no bank integrations. Security terms and uploaded-file formats are clarified there.
