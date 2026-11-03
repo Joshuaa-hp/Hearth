@@ -32,8 +32,8 @@ export function ImportView({
   onDone: (month: string) => void;
   onCancel: () => void;
 }) {
-  const [account, setAccount] = useState(() => state.transactions.at(-1)?.account || '');
-  const [accountType, setAccountType] = useState<AccountType>('bank'),
+  const [account, setAccount] = useState('');
+  const [accountType, setAccountType] = useState<AccountType | ''>(''),
     [statementEnd, setStatementEnd] = useState(localToday());
   const [file, setFile] = useState<File | null>(null),
     [draft, setDraft] = useState<ImportDraft | null>(null);
@@ -60,8 +60,8 @@ export function ImportView({
   useEffect(() => () => abortRef.current?.abort(), []);
 
   async function readFile() {
-    if (!file || !account.trim()) {
-      setError('Choose a file and enter an account nickname.');
+    if (!file || !account.trim() || !accountType) {
+      setError('Choose a file. Enter an account nickname. Choose an account type.');
       return;
     }
     setReading(true);
@@ -266,8 +266,10 @@ export function ImportView({
                 Account type
                 <select
                   value={accountType}
-                  onChange={(e) => setAccountType(e.target.value as AccountType)}
+                  onChange={(e) => setAccountType(e.target.value as AccountType | '')}
+                  required
                 >
+                  <option value="" disabled>Choose account type</option>
                   <option value="bank">Checking / savings</option>
                   <option value="card">Credit card</option>
                 </select>
@@ -318,7 +320,7 @@ export function ImportView({
             <div className="actions">
               <button
                 className="primary"
-                disabled={!file || !account.trim() || reading}
+                disabled={!file || !account.trim() || !accountType || reading}
                 onClick={() => void readFile()}
               >
                 {reading ? 'Reading on this device…' : 'Review file'}
@@ -348,6 +350,9 @@ export function ImportView({
                 disabled={busy}
                 onClick={() => {
                   setDraft(null);
+                  setAccount('');
+                  setAccountType('');
+                  setFile(null);
                   setConfirmed(false);
                   setInvalid({});
                 }}

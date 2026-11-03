@@ -75,6 +75,7 @@ test('a real PDF file is parsed with local worker assets and legacy Promise supp
     .locator('input[type="file"]')
     .setInputFiles({ name: 'synthetic-statement.pdf', mimeType: 'application/pdf', buffer: pdf });
   await page.getByLabel('Statement ending date', { exact: true }).fill('2026-10-31');
+  await page.getByRole('combobox', { name: 'Account type', exact: true }).selectOption('bank');
   await page.getByRole('button', { name: 'Review file', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Review transactions', exact: true }),

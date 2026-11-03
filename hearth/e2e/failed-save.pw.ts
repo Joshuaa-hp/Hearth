@@ -85,6 +85,7 @@ test('an import retries after storage failure without changing its captured row 
       'Posting Date,Description,Amount\n10/12/2026,Synthetic retry purchase,-12.34',
     ),
   });
+  await page.getByRole('combobox', { name: 'Account type', exact: true }).selectOption('bank');
   await page.getByRole('button', { name: 'Review file', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Review transactions', exact: true }),

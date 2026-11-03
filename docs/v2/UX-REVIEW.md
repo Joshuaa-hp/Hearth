@@ -88,12 +88,14 @@ Reviewed the actual source-served app at a 390 by 1000 CSS-pixel viewport. The b
 | --- | --- | --- |
 | Welcome | Clear Start and Restore choices. Local storage and loss limits are visible. No invented household data appears. | Keep the short flow. |
 | Empty Month | Three zero-value cards fill most of the first phone screen. The manual-entry and plan empty-state actions are farther down. Import repeats in the header and empty panel. | P1: use a shorter empty state with one main action. |
-| Import account | The last transaction nickname is reused, but the account type starts at Checking / savings. A card user must correct it each visit. | P1: remember the nickname and type together. |
+| Import account | At this checkpoint, the last transaction nickname was reused but the account type started at Checking / savings. | Corrected after review: both fields start blank and require an explicit choice. Reusable account choices remain later work. |
 | Phone review | Required notices, file detail, four totals, and navigation precede the first transaction row. The first row is below the initial phone viewport in the flagged four-row fixture. | P1: reduce routine detail and repeated copy; keep required warnings. |
 | Monthly plan | Totals and hierarchy are clear. Each phone row also displays Remove from month. This adds height to the main target-editing path. | P2: move removal into a row action. |
 | Storage | Settings puts backup and restore first. Expanded details distinguish local storage, active data without app encryption, encrypted backups, and device backup settings. | Keep these distinctions. Check the chosen native devices. |
 
 The card-type issue is confirmed in source with the architect. Only the known checking/savings header set auto-detects account type. Positive card credits rely on the selected type. Account choices should prefill metadata without changing saved transaction kinds.
+
+The bounded correction starts Import File with no nickname and no selected account type. Review file stays disabled until the file, nickname, and explicit type are present. Choose another file resets all three. The existing nickname guidance and parser behavior remain unchanged. No account profiles, schema, or saved preferences were added.
 
 A separate assigned fix clears the previous success notice as a new save starts. A test browser delayed repository writes by 350 milliseconds. During the second plan save, the old success status was absent and Saving was visible. The new Saved plan state appeared after completion. Reload retained the second target. The delay existed only in the test browser response; core storage files were unchanged.
 

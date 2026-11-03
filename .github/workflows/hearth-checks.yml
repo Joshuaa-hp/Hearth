@@ -98,8 +98,13 @@ jobs:
         run: |
           test -e /dev/kvm
           sudo chmod 666 /dev/kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/hearth-avd"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
           sdkmanager 'system-images;android-36;google_apis;x86_64'
-          echo no | avdmanager create avd --force --name hearth-ci --package 'system-images;android-36;google_apis;x86_64'
+          echo no | avdmanager create avd --force --name hearth-ci --path "$ANDROID_AVD_HOME/hearth-ci.avd" --package 'system-images;android-36;google_apis;x86_64'
+          test -f "$ANDROID_AVD_HOME/hearth-ci.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -x hearth-ci
           "$ANDROID_HOME/emulator/emulator" -avd hearth-ci -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics > "$RUNNER_TEMP/hearth-emulator.log" 2>&1 &
           timeout 180 adb wait-for-device
           ready=false
@@ -190,6 +195,7 @@ jobs:
           console.log(`Selected ${device.name}`);
           NODE
       - name: Prepare the simulator software keyboard
+        timeout-minutes: 5
         run: |
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcrun simctl boot '${{ steps.simulator.outputs.device_id }}'
@@ -206,6 +212,8 @@ jobs:
       - name: Keep synthetic simulator failure details
         if: failure()
         run: |
+          mkdir -p build/ios-smoke-attachments
+          xcrun simctl list devices --json > build/ios-smoke-attachments/devices.json || true
           if [ -d build/ios-smoke.xcresult ]; then
             xcrun xcresulttool export attachments --path build/ios-smoke.xcresult --output-path build/ios-smoke-attachments || true
           fi

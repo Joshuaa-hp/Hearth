@@ -14,10 +14,14 @@ test('200-row import keeps review position, chooses its month, and skips a repea
 }) => {
   await restoreSample(page);
   await page.getByRole('button', { name: 'Import transactions', exact: true }).click();
+  await expect(page.getByLabel('Account nickname', { exact: true })).toHaveValue('');
+  await expect(page.getByRole('combobox', { name: 'Account type', exact: true })).toHaveValue('');
   await page.getByLabel('Account nickname', { exact: true }).fill('Import test checking');
   await page
     .locator('input[type="file"]')
     .setInputFiles({ name: 'synthetic.csv', mimeType: 'text/csv', buffer: csv });
+  await expect(page.getByRole('button', { name: 'Review file', exact: true })).toBeDisabled();
+  await page.getByRole('combobox', { name: 'Account type', exact: true }).selectOption('bank');
   await page.getByRole('button', { name: 'Review file', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Review transactions', exact: true }),
@@ -53,6 +57,7 @@ test('200-row import keeps review position, chooses its month, and skips a repea
   await page
     .locator('input[type="file"]')
     .setInputFiles({ name: 'synthetic.csv', mimeType: 'text/csv', buffer: csv });
+  await page.getByRole('combobox', { name: 'Account type', exact: true }).selectOption('bank');
   await page.getByRole('button', { name: 'Review file', exact: true }).click();
   await expect(page.getByText('0 of 200', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Select all', exact: true }).click();

@@ -75,6 +75,7 @@ test('a month change keeps the import draft and its guarded Back behavior', asyn
     mimeType: 'text/csv',
     buffer: Buffer.from('Date,Description,Amount\n10/12/2026,SYNTHETIC DRAFT,-3.00\n'),
   });
+  await page.getByRole('combobox', { name: 'Account type', exact: true }).selectOption('bank');
   await page.getByRole('button', { name: 'Review file', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Review transactions', exact: true }),

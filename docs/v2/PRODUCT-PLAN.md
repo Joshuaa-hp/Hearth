@@ -23,6 +23,8 @@ Use one responsive app for phone, tablet, and desktop. Prepare native iOS and An
 | Exports | Monthly summary PDF, monthly transaction CSV, and a full versioned backup. |
 | Recovery | Validate before replacement. Retain the prior state when storage permits. Explain its limits. |
 
+If a valid save fails, the app keeps one unsaved recovery copy in memory. The user can export it with password protection enabled by default. Different writes remain blocked until the user discards the copy. The original action can retry unchanged data against the same saved revision. Restoring the recovery file replaces the budget; it does not merge changes. Closing the app can lose an unexported in-memory copy.
+
 Do not add investment, debt forecasting, receipt capture, OCR, recurring payment reminders, split transactions, multi-currency, or sync to this version. Do not replace the existing app or change its budget data during development.
 
 ## Core rules
@@ -114,6 +116,6 @@ Otherwise, deliver a small repeat-import increment:
 
 Do not add sync, bank connections, AI, or wider planning features to this increment. A local account list does not require credentials or a bank connection. Prefer a stable account ID for later metadata while preserving the legacy account nickname on migrated transactions.
 
-The current importer auto-detects a known checking/savings header set. Chase card CSV credits rely on the selected account type. Selecting Checking / savings can classify a positive card credit as income. This makes the account nickname/type pair the first product correction after the immediate save-recovery work.
+The current importer auto-detects a known checking/savings header set. Chase card CSV credits rely on the selected account type. The File step now starts with a blank nickname and no account type. The user must enter the nickname and choose Checking / savings or Credit card before review. Choosing another file clears these fields. Selecting the wrong type can still classify a positive card credit as income. Reusable account choices remain a later increment; no account profile or parser inference was added.
 
 Keep public submission separate. A source build, CI result, browser check, or simulator check does not prove actual-device behavior or screen-reader access.

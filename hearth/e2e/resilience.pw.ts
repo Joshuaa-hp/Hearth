@@ -12,6 +12,7 @@ test('one invalid CSV row blocks the whole import', async ({ page }) => {
     mimeType: 'text/csv',
     buffer: Buffer.from(csv),
   });
+  await page.getByRole('combobox', { name: 'Account type', exact: true }).selectOption('bank');
   await page.getByRole('button', { name: 'Review file', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Nothing imported');
   await expect(page.getByRole('heading', { name: 'Review transactions', exact: true })).toHaveCount(
