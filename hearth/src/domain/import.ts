@@ -1,7 +1,7 @@
 import type { StatementPreview } from '../import/types';
 import type { BudgetState, ImportDraft, ImportDraftRow, Transaction } from './types';
 import { casefold, sourceText, sourceTrim } from './casefold';
-import { text, validateState, ValidationError } from './validation';
+import { text, validTimestamp, validateState, ValidationError } from './validation';
 
 async function hash(value: string): Promise<string> {
   if (!globalThis.crypto?.subtle)
@@ -197,8 +197,10 @@ export async function prepareImport(
 export function commitImport(
   state: BudgetState,
   draft: ImportDraft,
+  importedAt = new Date().toISOString(),
 ): { state: BudgetState; added: number; skipped: number } {
   const existing = validateState(state);
+  const importTime = validTimestamp(importedAt);
   text(draft.fileHash, 'File hash', 100);
   text(draft.fileName, 'File name', 300);
   if (draft.unparsed?.length)
@@ -241,7 +243,7 @@ export function commitImport(
         {
           hash: draft.fileHash,
           name: draft.fileName,
-          importedAt: new Date().toISOString(),
+          importedAt: importTime,
           ...(draft.parserVersion ? { parserVersion: draft.parserVersion } : {}),
         },
       ];

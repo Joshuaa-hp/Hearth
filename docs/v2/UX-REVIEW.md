@@ -79,3 +79,48 @@ For keyboard checks, use Tab, Shift+Tab, Enter, Space, arrow keys, and Escape. O
 For retained-draft checks, edit notes or prepare import review, change the month, then leave the screen. The content must remain and the leave warning must still appear. For Plan, changing the month must first confirm loss of unsaved targets.
 
 For long-text checks, use the viewport widths above. Inspect both the document width and text ranges. For reduced motion, emulate `prefers-reduced-motion: reduce`. Contrast calculations use the W3C relative-luminance formula and the exact CSS colors.
+
+## Read-only product review after checkpoint f3275e4
+
+Reviewed the actual source-served app at a 390 by 1000 CSS-pixel viewport. The browser context was separate. Files, targets, account names, and transactions were synthetic. This review did not use native simulators or a screen reader.
+
+| Main path | Finding | Priority for the next increment |
+| --- | --- | --- |
+| Welcome | Clear Start and Restore choices. Local storage and loss limits are visible. No invented household data appears. | Keep the short flow. |
+| Empty Month | Three zero-value cards fill most of the first phone screen. The manual-entry and plan empty-state actions are farther down. Import repeats in the header and empty panel. | P1: use a shorter empty state with one main action. |
+| Import account | The last transaction nickname is reused, but the account type starts at Checking / savings. A card user must correct it each visit. | P1: remember the nickname and type together. |
+| Phone review | Required notices, file detail, four totals, and navigation precede the first transaction row. The first row is below the initial phone viewport in the flagged four-row fixture. | P1: reduce routine detail and repeated copy; keep required warnings. |
+| Monthly plan | Totals and hierarchy are clear. Each phone row also displays Remove from month. This adds height to the main target-editing path. | P2: move removal into a row action. |
+| Storage | Settings puts backup and restore first. Expanded details distinguish local storage, active data without app encryption, encrypted backups, and device backup settings. | Keep these distinctions. Check the chosen native devices. |
+
+The card-type issue is confirmed in source with the architect. Only the known checking/savings header set auto-detects account type. Positive card credits rely on the selected type. Account choices should prefill metadata without changing saved transaction kinds.
+
+A separate assigned fix clears the previous success notice as a new save starts. A test browser delayed repository writes by 350 milliseconds. During the second plan save, the old success status was absent and Saving was visible. The new Saved plan state appeared after completion. Reload retained the second target. The delay existed only in the test browser response; core storage files were unchanged.
+
+The failed-save recovery copy is implemented as immediate resilience work. It preserves a valid unsaved budget separately from saved data. Its export action remains available after the error message closes and inside failed entry dialogs. It is separate from the next product increment above.
+
+Recommended scope after the morning answers: reusable account selection, a shorter empty Month, and a compact phone review. Complete the chosen device walk-through before adding features or preparing a public release.
+
+## Failed-save recovery evidence
+
+One valid failed save can remain in memory. A different write is blocked before storage changes until the user explicitly discards that recovery copy. Export does not clear it. There is no hidden queue and no global retry that bypasses a form's completion behavior.
+
+The original form action can retry the same valid changes against the same saved revision. New transaction and category IDs remain stable across retries. An import retains one attempt timestamp and passes it to the core import function. Successful retry clears the recovery copy. An explicit restore or prior-save replacement also clears it only after success and warns about this scope.
+
+Focused synthetic browser checks passed:
+
+- A failed plan with a 123.00 target exported a password-protected unsaved file. Later 124.00 edits were absent from that file.
+- A different attempted save did not call the repository. Inline-confirmed discard retained the 124.00 edit fields.
+- Unsaved export did not set the saved-backup reminder timestamp.
+- Restore identified the unsaved document, capture time, and base revision. It replaced the budget with the 123.00 copy. It did not merge changes.
+- Manual entry, category creation, and import each failed once, then completed once through their original save action. Their forms closed or advanced correctly. No extra row or category appeared.
+
+These tests used a browser-only repository wrapper to simulate a quota failure. They did not fill the household disk or change storage implementation files. Native export can still fail when device storage is full; the app must report that result.
+
+## Native dialog and startup follow-up
+
+An iOS CI screenshot showed that automatic Date focus opened a calendar over the transaction form. It also showed a date control wider than other fields and a dialog near the status bar. The transaction dialog now focuses its heading. Native date and month controls have explicit logical size limits. Dialog bounds use the WebView safe-area insets. Native content insets remain unchanged to avoid double padding.
+
+At a 390-pixel Chrome viewport, the transaction heading received focus. Date and amount controls each measured 324 pixels. Dialog content width equalled its scroll width. This is browser evidence. It does not prove the iOS fix; native rerun and physical-device checks remain required.
+
+Startup now checks required runtime features before importing App or opening storage. Unsupported runtimes receive a local update message. Runtime unit tests and final native results belong in the main verification record.

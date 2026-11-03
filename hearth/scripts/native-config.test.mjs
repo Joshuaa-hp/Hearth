@@ -7,6 +7,21 @@ import test from 'node:test';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFile(join(root, path), 'utf8');
 
+test('declared runtime baseline uses the matching PDF.js legacy pair', async () => {
+  const source = await read('src/import/pdf.ts');
+  assert.match(source, /pdfjs-dist\/legacy\/build\/pdf\.mjs/);
+  assert.match(source, /pdfjs-dist\/legacy\/build\/pdf\.worker\.min\.mjs\?url/);
+  const vite = await read('vite.config.ts');
+  assert.ok(vite.includes('chrome110'));
+  assert.ok(vite.includes('safari16.4'));
+  const project = await read('ios/App/App.xcodeproj/project.pbxproj');
+  const versions = [...project.matchAll(/IPHONEOS_DEPLOYMENT_TARGET = ([\d.]+);/g)].map(
+    (match) => match[1],
+  );
+  assert.ok(versions.length >= 4);
+  assert.ok(versions.every((version) => version === '16.4'));
+});
+
 test('native runtime is bundled and permits only its local bridge origin', async () => {
   const index = await read('index.html');
   assert.match(index, /connect-src 'self';/);
@@ -17,6 +32,8 @@ test('native runtime is bundled and permits only its local bridge origin', async
   assert.deepEqual(config.server.allowNavigation, []);
   assert.equal(config.server.cleartext, false);
   assert.equal(config.android.allowMixedContent, false);
+  assert.equal(config.android.minWebViewVersion, 110);
+  assert.equal(config.server.errorPath, 'unsupported.html');
   assert.equal(config.android.webContentsDebuggingEnabled, false);
   assert.equal(config.ios.limitsNavigationsToAppBoundDomains, true);
   assert.equal(config.loggingBehavior, 'none');

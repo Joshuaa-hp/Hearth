@@ -10,6 +10,8 @@ import {
   previousMonth,
   summarizeMonth,
   validMonth,
+  validateState,
+  ValidationError,
 } from './domain';
 import type { BudgetSnapshot, BudgetState, Transaction, TransactionKind } from './domain';
 import { createRepository } from './storage/repository';
@@ -31,10 +33,13 @@ import {
 import type { SaveBudget } from './components/UI';
 import { Transactions } from './features/Transactions';
 import { PlanView } from './features/Plan';
-import { Settings, RestoreDialog } from './features/Settings';
+import { BackupDialog, Settings, RestoreDialog } from './features/Settings';
 import { ImportView } from './features/Import';
 import { storageDisclosure } from './components/StorageNotice';
 import { exitNativeApp, registerNativeBackEvents } from './platform/native-back';
+import { createUnsavedRecovery } from './storage/backup';
+import type { UnsavedRecovery } from './storage/backup';
+import { RecoveryContext, RecoveryNotice } from './components/Recovery';
 
 type Page = 'month' | 'transactions' | 'plan' | 'settings' | 'import';
 const repository = createRepository();
@@ -73,6 +78,9 @@ export default function App() {
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
   const [editing, setEditing] = useState<Transaction | 'new' | null>(null);
   const [restoring, setRestoring] = useState(false);
+  const [recovery, setRecovery] = useState<UnsavedRecovery | null>(null);
+  const recoveryRef = useRef<UnsavedRecovery | null>(null);
+  const [recoveryExportOpen, setRecoveryExportOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
   const [initialFilter, setInitialFilter] = useState('all');
   const [unsaved, setUnsavedState] = useState(false);
@@ -92,6 +100,11 @@ export default function App() {
 
   function announce(text: string, error = false) {
     setNotice({ text, error });
+  }
+  function retainRecovery(value: UnsavedRecovery | null) {
+    recoveryRef.current = value;
+    setRecovery(value);
+    if (!value) setRecoveryExportOpen(false);
   }
   function setActiveMonth(value: string) {
     setMonth(validMonth(value));
@@ -173,7 +186,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
-      if (unsavedRef.current || busyRef.current) {
+      if (unsavedRef.current || recoveryRef.current || busyRef.current) {
         e.preventDefault();
         e.returnValue = '';
       }
@@ -223,10 +236,12 @@ export default function App() {
           announce('Hearth could not close. Use your device controls.', true);
         }
       };
-      if (unsavedRef.current)
+      if (unsavedRef.current || recoveryRef.current)
         setConfirmation({
           title: 'Exit Hearth?',
-          text: 'Your changes on this screen have not been saved.',
+          text: recoveryRef.current
+            ? 'The failed-save recovery copy is only in memory. Export it before you exit if you need these changes.'
+            : 'Your changes on this screen have not been saved.',
           label: 'Exit Hearth',
           action: exit,
         });
@@ -238,17 +253,49 @@ export default function App() {
 
   const save: SaveBudget = async (next, message = 'Saved on this device.') => {
     if (busyRef.current) return false;
+    const pending = recoveryRef.current;
+    if (pending) {
+      let same = false;
+      try {
+        same = JSON.stringify(validateState(next)) === JSON.stringify(pending.state);
+      } catch (error) {
+        announce((error as Error).message, true);
+        return false;
+      }
+      if (!same) {
+        announce(
+          'A failed save is waiting. Retry it, export it, or discard its recovery copy before saving different changes.',
+          true,
+        );
+        return false;
+      }
+      if (pending.baseRevision !== (snapshot?.revision ?? null)) {
+        announce(
+          'The saved budget changed after this recovery copy was captured. Export and review it before replacing saved data.',
+          true,
+        );
+        return false;
+      }
+    }
     busyRef.current = true;
     setBusy(true);
+    setNotice(null);
     try {
       const result = await repository.save(next, snapshot?.revision ?? null);
       setSnapshot(result);
+      retainRecovery(null);
       setExternalChange(false);
-      setUnsaved(false);
       announce(message);
       return true;
     } catch (e) {
       const error = e as Error;
+      if (!(error instanceof ValidationError) && !recoveryRef.current) {
+        try {
+          retainRecovery(createUnsavedRecovery(next, snapshot?.revision ?? null));
+        } catch {
+          /* Invalid data cannot become a recovery file. Keep any prior valid candidate. */
+        }
+      }
       announce(
         error.name === 'ConflictError'
           ? 'Another tab saved a newer budget. Reload saved data before you try again. Your changes have not been saved.'
@@ -346,7 +393,20 @@ export default function App() {
     );
 
   return (
-    <>
+    <RecoveryContext.Provider
+      value={{
+        candidate: recovery,
+        busy,
+        canRetry: !!recovery && recovery.baseRevision === (snapshot?.revision ?? null),
+        onExport: () => setRecoveryExportOpen(true),
+        onDiscard: () => {
+          retainRecovery(null);
+          announce(
+            'Recovery copy discarded. The saved budget and current edit fields are unchanged.',
+          );
+        },
+      }}
+    >
       {!state ? (
         <main className="welcome">
           <div className="welcome-brand">
@@ -354,6 +414,7 @@ export default function App() {
             <span>hearth</span>
           </div>
           <section className="welcome-card">
+            <RecoveryNotice />
             {notice && (
               <div
                 className={`notice ${notice.error ? 'error' : ''}`}
@@ -443,6 +504,7 @@ export default function App() {
               </label>
             </header>
             <main id="main-content" tabIndex={-1}>
+              <RecoveryNotice />
               {externalChange && (
                 <div className="banner warning">
                   <p>A newer save may be available in another tab.</p>
@@ -531,6 +593,7 @@ export default function App() {
                   onDirty={setUnsaved}
                   onSnapshot={(value) => {
                     setSnapshot(value);
+                    retainRecovery(null);
                     setExternalChange(false);
                   }}
                   announce={announce}
@@ -577,6 +640,8 @@ export default function App() {
           onClose={() => setRestoring(false)}
           onRestored={(value) => {
             setSnapshot(value);
+            retainRecovery(null);
+            setUnsaved(false);
             setRestoring(false);
             setPage('month');
             setExternalChange(false);
@@ -610,7 +675,16 @@ export default function App() {
           </div>
         </Dialog>
       )}
-    </>
+      {recoveryExportOpen && recovery && (
+        <BackupDialog
+          recovery={recovery}
+          onClose={() => setRecoveryExportOpen(false)}
+          onExported={() =>
+            announce('Unsaved recovery file is ready. These changes are still not saved in Hearth.')
+          }
+        />
+      )}
+    </RecoveryContext.Provider>
   );
 }
 
@@ -860,6 +934,7 @@ function TransactionEditor({
   onDelete: (id: string) => void;
 }) {
   const [kind, setKind] = useState<TransactionKind>(transaction?.kind || 'expense');
+  const [transactionId] = useState(() => transaction?.id || uid());
   const [category, setCategory] = useState(transaction?.category || '');
   const [error, setError] = useState('');
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -869,7 +944,7 @@ function TransactionEditor({
     try {
       const value: Transaction = {
         ...transaction,
-        id: transaction?.id || uid(),
+        id: transactionId,
         date: String(form.get('date')),
         cents: parseMoney(String(form.get('amount'))),
         description: String(form.get('description')).trim(),
@@ -888,6 +963,7 @@ function TransactionEditor({
     <Dialog
       title={transaction ? 'Edit transaction' : 'Add transaction'}
       onClose={() => !busy && onClose()}
+      focusHeading
     >
       <form onSubmit={(e) => void submit(e)}>
         <fieldset className="busy-fields" disabled={busy}>
@@ -895,8 +971,6 @@ function TransactionEditor({
             <label>
               Date
               <input
-                autoFocus
-                data-initial-focus
                 type="date"
                 name="date"
                 required
@@ -973,7 +1047,7 @@ function TransactionEditor({
               defaultValue={transaction?.note || ''}
             />
           </label>
-          <ErrorText message={error} />
+          <ErrorText message={error} recoveryAction />
           <div className="dialog-actions">
             {transaction && (
               <button

@@ -126,6 +126,30 @@ describe('validation and migration', () => {
     expect(() => validateState(state)).toThrow(/exact calculation limit/);
   });
 
+  it('reserves exact arithmetic space for planned spending plus net refunds', () => {
+    const state = createEmptyState();
+    state.categories = Array.from({ length: 200 }, (_, index) => ({
+      id: `expense-${index}`,
+      name: `Synthetic ${index}`,
+      kind: 'expense',
+    }));
+    state.template = {
+      starting: 0,
+      targets: Object.fromEntries(state.categories.map((category) => [category.id, MAX_CENTS])),
+      excluded: [],
+    };
+    state.transactions = Array.from({ length: 90_000 }, (_, index) => ({
+      ...transaction(`refund-${index}`, 'refund', MAX_CENTS, 'expense-0'),
+    }));
+    expect(() => validateState(state)).toThrow(/exact calculation limit/);
+    // The same transaction total is safe when the actual plan needs no extra reserve.
+    state.template.targets = {};
+    const validated = validateState(state);
+    const summary = summarizeMonth(validated, '2026-10');
+    expect(Number.isSafeInteger(summary.plannedExpenses - summary.netSpending)).toBe(true);
+    expect(() => formatMoney(summary.plannedExpenses - summary.netSpending)).not.toThrow();
+  });
+
   it('preserves v1 IDs and source fingerprints, including old duplicates', () => {
     const state = createEmptyState();
     state.transactions = [

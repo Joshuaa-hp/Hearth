@@ -48,7 +48,17 @@ test('an encrypted backup restores the budget after month deletion', async ({ pa
   await expect(page.getByText('$75.00 net spending', { exact: true })).toBeVisible();
 });
 
-test('a real PDF file is parsed in the browser with local worker assets', async ({ page }) => {
+test('a real PDF file is parsed with local worker assets and legacy Promise support', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    // Safari 16.4 lacks this API. PDF.js must provide its own local compatibility code.
+    Object.defineProperty(Promise, 'withResolvers', {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+  });
   const document = new jsPDF();
   document.text('ELECTRONIC WITHDRAWALS', 20, 30);
   document.text('10/04 SAMPLE UTILITY 42.50 100.00', 20, 40);

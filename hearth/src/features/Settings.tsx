@@ -1,8 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { BudgetSnapshot, BudgetState, Category, CategoryKind, HistoryEntry } from '../domain';
 import { localToday } from '../domain';
-import { decodeBackup, encodeBackup } from '../storage/backup';
+import {
+  decodeRecoveryDocument,
+  encodeBackup,
+  encodeUnsavedRecovery,
+  isUnsavedRecovery,
+} from '../storage/backup';
+import type { RecoveryDocument, UnsavedRecovery } from '../storage/backup';
 import type { BudgetRepository } from '../storage/repository';
 import { localStorageStatus, requestPersistentStorage } from '../storage/repository';
 import { downloadBlob } from '../export';
@@ -18,6 +24,7 @@ import {
 } from '../components/UI';
 import type { SaveBudget } from '../components/UI';
 import { storageDisclosure } from '../components/StorageNotice';
+import { RecoveryAction, RecoveryContext } from '../components/Recovery';
 
 export function Settings({
   state,
@@ -61,8 +68,12 @@ export function Settings({
     }
   });
   const storage = storageDisclosure();
+  const { candidate: pendingRecovery } = useContext(RecoveryContext);
+  const previousSavedNotes = useRef(state.notes);
   useEffect(() => {
-    setNotes(state.notes);
+    const previous = previousSavedNotes.current;
+    setNotes((current) => (current === previous ? state.notes : current));
+    previousSavedNotes.current = state.notes;
   }, [state.notes]);
   useEffect(() => {
     onDirty(notes !== state.notes);
@@ -378,6 +389,15 @@ export function Settings({
             {new Date(recovery.savedAt).toLocaleString()}. Export a backup first if you want a
             separate copy of the current budget.
           </p>
+          {pendingRecovery && (
+            <div className="banner warning recovery-notice">
+              <p>
+                This replacement also discards the recovery copy in memory. Export it first if you
+                need those failed changes.
+              </p>
+              <RecoveryAction />
+            </div>
+          )}
           <div className="dialog-actions">
             <button
               autoFocus
@@ -394,6 +414,7 @@ export function Settings({
                 setWorking(true);
                 try {
                   const value = await repository.recover(recovery.revision, snapshot.revision);
+                  setNotes(value.state.notes);
                   onSnapshot(value);
                   setRecovery(null);
                   announce('Prior save restored.');
@@ -434,6 +455,7 @@ function CategoryDialog({
     [error, setError] = useState(''),
     [archiveConfirm, setArchiveConfirm] = useState(false);
   const hasChildren = !!item && state.categories.some((c) => c.parent === item.id);
+  const [categoryId] = useState(() => item?.id || uid());
   async function archiveItem() {
     if (item && !(await onArchive(item)))
       setError('Category was not changed. Check the message on the page.');
@@ -442,7 +464,7 @@ function CategoryDialog({
     e.preventDefault();
     setError('');
     try {
-      if (!(await onSave({ ...item, id: item?.id || uid(), name: name.trim(), kind, parent })))
+      if (!(await onSave({ ...item, id: categoryId, name: name.trim(), kind, parent })))
         setError('Category was not saved. Check the message on the page.');
     } catch (e) {
       setError((e as Error).message);
@@ -502,7 +524,7 @@ function CategoryDialog({
               children must stay at the top level.
             </p>
           )}
-          <ErrorText message={error} />
+          <ErrorText message={error} recoveryAction />
           {archiveConfirm && item && (
             <div className="banner warning">
               <p>
@@ -542,12 +564,14 @@ function CategoryDialog({
   );
 }
 
-function BackupDialog({
+export function BackupDialog({
   snapshot,
+  recovery,
   onClose,
   onExported,
-}: {
-  snapshot: BudgetSnapshot;
+}: (
+  { snapshot: BudgetSnapshot; recovery?: never } | { snapshot?: never; recovery: UnsavedRecovery }
+) & {
   onClose: () => void;
   onExported: () => void;
 }) {
@@ -568,10 +592,12 @@ function BackupDialog({
     workingRef.current = true;
     setWorking(true);
     try {
-      const value = await encodeBackup(snapshot, encrypted ? password : undefined);
+      const value = recovery
+        ? await encodeUnsavedRecovery(recovery, encrypted ? password : undefined)
+        : await encodeBackup(snapshot!, encrypted ? password : undefined);
       await downloadBlob(
         new Blob([value], { type: 'application/json' }),
-        `hearth-backup-${localToday()}${encrypted ? '-encrypted' : ''}.json`,
+        `hearth-${recovery ? 'unsaved-recovery' : 'backup'}-${localToday()}${encrypted ? '-encrypted' : ''}.json`,
       );
       onExported();
       onClose();
@@ -583,22 +609,40 @@ function BackupDialog({
     }
   }
   return (
-    <Dialog title="Export full backup" onClose={() => !working && onClose()}>
+    <Dialog
+      title={recovery ? 'Export unsaved recovery' : 'Export full backup'}
+      onClose={() => !working && onClose()}
+    >
       <form onSubmit={(e) => void submit(e)}>
         <fieldset className="busy-fields" disabled={working}>
-          <p>A backup includes every month, transaction, category, plan, rule, and note.</p>
+          {recovery ? (
+            <>
+              <p>
+                These changes were not saved in Hearth. This file contains the valid budget captured
+                at {new Date(recovery.capturedAt).toLocaleString()}.
+              </p>
+              <p>
+                Later edits are not included. Restoring this file replaces the current budget. It
+                does not merge changes.
+              </p>
+            </>
+          ) : (
+            <p>A backup includes every month, transaction, category, plan, rule, and note.</p>
+          )}
           <label className="check-label">
             <input
               type="checkbox"
               checked={encrypted}
               onChange={(e) => setEncrypted(e.target.checked)}
             />
-            Protect this backup with a password
+            {recovery
+              ? 'Protect this recovery file with a password'
+              : 'Protect this backup with a password'}
           </label>
           {encrypted ? (
             <>
               <label>
-                Backup password
+                {recovery ? 'Recovery file password' : 'Backup password'}
                 <input
                   autoFocus
                   data-initial-focus
@@ -636,7 +680,13 @@ function BackupDialog({
               Cancel
             </button>
             <button className="primary" disabled={working}>
-              {working ? 'Preparing backup…' : 'Export backup'}
+              {working
+                ? recovery
+                  ? 'Preparing recovery…'
+                  : 'Preparing backup…'
+                : recovery
+                  ? 'Export recovery file'
+                  : 'Export backup'}
             </button>
           </div>
         </fieldset>
@@ -660,13 +710,14 @@ export function RestoreDialog({
     [name, setName] = useState(''),
     [encrypted, setEncrypted] = useState(false),
     [password, setPassword] = useState('');
-  const [preview, setPreview] = useState<BudgetSnapshot | null>(null),
+  const [preview, setPreview] = useState<RecoveryDocument | null>(null),
     [error, setError] = useState(''),
     [working, setWorking] = useState(false),
     [confirmed, setConfirmed] = useState(false);
   const fileGeneration = useRef(0),
     workingRef = useRef(false);
   const previewBackRef = useRef<HTMLButtonElement>(null);
+  const { candidate: pendingRecovery } = useContext(RecoveryContext);
   useEffect(() => {
     if (preview) previewBackRef.current?.focus();
   }, [preview]);
@@ -708,7 +759,7 @@ export function RestoreDialog({
     setError('');
     const generation = fileGeneration.current;
     try {
-      const value = await decodeBackup(text, password || undefined);
+      const value = await decodeRecoveryDocument(text, password || undefined);
       if (generation === fileGeneration.current) setPreview(value);
     } catch (e) {
       if (generation === fileGeneration.current) setError((e as Error).message);
@@ -736,6 +787,7 @@ export function RestoreDialog({
     () => (preview ? savedDuplicateIds(preview.state).size : 0),
     [preview],
   );
+  const unsavedPreview = preview && isUnsavedRecovery(preview) ? preview : null;
   return (
     <Dialog title="Restore a backup" onClose={() => !working && onClose()}>
       {!preview ? (
@@ -781,7 +833,9 @@ export function RestoreDialog({
       ) : (
         <>
           <div className="restore-preview">
-            <span className="pill">Valid Hearth backup</span>
+            <span className="pill">
+              {unsavedPreview ? 'Valid unsaved recovery' : 'Valid Hearth backup'}
+            </span>
             <h3>{name}</h3>
             <div className="detail-row">
               <span>Transactions</span>
@@ -800,6 +854,29 @@ export function RestoreDialog({
               <strong>{Object.keys(preview.state.months).length}</strong>
             </div>
           </div>
+          {unsavedPreview && (
+            <div className="banner warning recovery-notice">
+              <strong>Unsaved recovery</strong>
+              <p>
+                These changes were not saved. They were captured at{' '}
+                {new Date(unsavedPreview.capturedAt).toLocaleString()} from{' '}
+                {unsavedPreview.baseRevision === null
+                  ? 'a new budget'
+                  : `saved revision ${unsavedPreview.baseRevision}`}
+                .
+              </p>
+              <p>Restore replaces the current budget. It does not merge changes.</p>
+            </div>
+          )}
+          {pendingRecovery && (
+            <div className="banner warning recovery-notice">
+              <p>
+                Restoring also discards the recovery copy in memory. Export it first if you need
+                those failed changes.
+              </p>
+              <RecoveryAction />
+            </div>
+          )}
           {duplicateCount > 0 && (
             <p className="banner warning">
               {duplicateCount} saved rows may include extra imported copies. Restore keeps every

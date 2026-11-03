@@ -2290,3 +2290,70 @@ pre {
     break-inside: avoid;
   }
 }
+
+/* Native dialog safe areas and recovery actions. */
+input[type='date'],
+input[type='month'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-inline-size: 0;
+  -webkit-min-logical-width: 0;
+  max-inline-size: 100%;
+}
+input[type='date'] {
+  display: block;
+  inline-size: 100%;
+}
+input::-webkit-date-and-time-value {
+  min-inline-size: 0;
+  text-align: left;
+}
+.form-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.dialog {
+  inset-block-start: env(safe-area-inset-top, 0px);
+  inset-block-end: env(safe-area-inset-bottom, 0px);
+  inset-inline-start: env(safe-area-inset-left, 0px);
+  inset-inline-end: env(safe-area-inset-right, 0px);
+  margin: auto;
+  max-height: calc(
+    100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 48px
+  );
+  max-width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 32px);
+}
+.recovery-notice {
+  flex-direction: column;
+  align-items: stretch;
+}
+.recovery-notice p + p,
+.recovery-actions p {
+  margin-top: 10px;
+}
+.recovery-actions {
+  width: 100%;
+}
+.recovery-discard {
+  border-top: 1px solid currentColor;
+  padding-top: 14px;
+  margin-top: 14px;
+}
+.inline-error > p {
+  margin: 0;
+}
+.inline-error .recovery-actions {
+  margin-top: 14px;
+}
+@media (max-width: 700px) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dialog {
+    max-height: calc(
+      100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px
+    );
+    max-width: calc(
+      100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 24px
+    );
+  }
+}

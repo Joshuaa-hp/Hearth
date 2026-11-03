@@ -49,6 +49,7 @@ export function ImportView({
   const [invalid, setInvalid] = useState<Record<string, string>>({});
   const abortRef = useRef<AbortController | null>(null),
     savingRef = useRef(false);
+  const importAttemptTime = useRef<string | null>(null);
   const hasDraft = !!draft;
   useEffect(() => {
     if (hasDraft) document.getElementById('import-heading')?.focus();
@@ -64,6 +65,7 @@ export function ImportView({
       return;
     }
     setReading(true);
+    importAttemptTime.current = null;
     onDirty(true);
     setError('');
     setUnparsed([]);
@@ -175,7 +177,8 @@ export function ImportView({
       const selected = nextDraft.rows.filter((row) => row.include);
       if (!selected.length) throw new Error('Select at least one transaction.');
       const months = [...new Set(selected.map((row) => row.date.slice(0, 7)))].sort();
-      const result = commitImport(state, nextDraft);
+      importAttemptTime.current ??= new Date().toISOString();
+      const result = commitImport(state, nextDraft, importAttemptTime.current);
       if (!result.added) {
         setError(
           `No new transactions to save. ${result.skipped} rows were excluded or already saved.`,

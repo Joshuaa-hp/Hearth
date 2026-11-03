@@ -154,6 +154,7 @@ export function validateState(input: unknown): BudgetState {
     if (!parent || parent.id === category.id || parent.parent || parent.kind !== category.kind)
       throw new ValidationError('A subcategory needs a top-level parent of the same type.');
   }
+  let arithmeticReserve = MAX_CENTS;
   const plan = (raw: unknown): Plan => {
     const p = record(raw, 'Plan');
     knownFields(p, ['starting', 'targets', 'excluded'], 'Plan');
@@ -170,6 +171,12 @@ export function validateState(input: unknown): BudgetState {
       throw new ValidationError('Invalid excluded plan category.');
     if (excluded.some((key) => (targets[key] ?? 0) !== 0))
       throw new ValidationError('A category outside this plan must have a zero target.');
+    const plannedExpenses = Object.entries(targets).reduce(
+      (sum, [key, amount]) => sum + (byId.get(key)?.kind === 'expense' ? amount : 0),
+      0,
+    );
+    // Spending left can add a full plan total to a net-refund month.
+    arithmeticReserve = Math.max(arithmeticReserve, plannedExpenses);
     return { starting: wholeCents(p.starting, true), targets, excluded };
   };
   const template = plan(value.template);
@@ -237,7 +244,7 @@ export function validateState(input: unknown): BudgetState {
   let totalCents = 0;
   for (const transaction of transactions) {
     totalCents += transaction.cents;
-    if (!Number.isSafeInteger(totalCents + MAX_CENTS))
+    if (!Number.isSafeInteger(totalCents + arithmeticReserve))
       throw new ValidationError(
         'The combined transaction amounts exceed the exact calculation limit.',
       );

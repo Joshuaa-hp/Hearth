@@ -73,14 +73,19 @@ jobs:
         run: |
           test -d "$JAVA_HOME_21_X64"
           test -d "$ANDROID_HOME/platforms/android-36"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
       - run: npm ci
       - run: npm run build
       - run: npm run cap:sync -- android
       - name: Compile the debug app without release signing
         working-directory: hearth/android
-        run: bash gradlew --no-daemon assembleDebug assembleAndroidTest
+        run: bash gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Check the packaged app has no Internet permission
         run: |
           permissions=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions android/app/build/outputs/apk/debug/app-debug.apk)

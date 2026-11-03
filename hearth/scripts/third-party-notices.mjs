@@ -33,6 +33,9 @@ for (const [path, metadata] of Object.entries(lock.packages).sort(([a], [b]) =>
   }
 }
 notices.push(
+  `\n${'='.repeat(72)}\ncore-js 3.47.0 (embedded in PDF.js legacy library and worker)\nLicense: MIT\nSource: https://github.com/zloirock/core-js/tree/v3.47.0\n\n${await readFile(join(root, 'public', 'licenses', 'core-js-3.47.0.txt'), 'utf8')}`,
+);
+notices.push(
   `\n${'='.repeat(72)}\nNoto Sans font files\nSource: https://github.com/notofonts/noto-fonts\n\n${await readFile(join(root, 'public', 'fonts', 'OFL.txt'), 'utf8')}`,
 );
 await writeFile(join(root, 'public', 'THIRD_PARTY_NOTICES.txt'), notices.join(''));

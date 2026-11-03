@@ -27,6 +27,8 @@ The web and native storage designs now use the same validated financial model. N
 | R13 | Browser history listing could load 20 complete budgets at once. | It now uses a cursor and keeps only metadata. Recovery still validates the selected payload. |
 | R14 | A missing active record with surviving history could appear as an empty budget and restart revisions. | Both backends reject that inconsistent state on load and create. Recovery records remain intact. |
 | R15 | PDF line grouping could do quadratic work before its text-size check. | The parser owner added Y-position buckets, early item/text limits, and cancellation checks during grouping. Browser PDF tests remain separate evidence. |
+| R16 | A failed-save message advised recovery export, but the backup screen could export only the last saved state. | A distinct unsaved-recovery format and conflict-checked restore support are implemented. Visible UI capture and browser failure-to-download checks are in progress with the UI and root owners. |
+| R17 | A large valid net-refund month could exceed exact integer limits when the UI added its expense-plan total. | Reproduced with the real domain module. Validation now reserves space for the largest actual expense-plan total. A regression also preserves acceptance when the plan needs no extra space. |
 
 ## Financial integrity
 
@@ -100,3 +102,37 @@ The platform owner also ran `npm audit --omit=dev`. It reported no known advisor
 6. Confirm Android and iOS backup exclusions with device or simulator evidence.
 7. Confirm exported files reach Files or the selected receiver. Test cancellation and stale temporary-file cleanup.
 8. Review dependency notices and store encryption declarations before publication.
+
+## Bounded review after checkpoint `f3275e4`
+
+This pass checked native lifecycle, migration, account identity, restore concurrency, and size limits. It did not reopen closed findings above.
+
+The failed-save recovery gap in R16 is concrete. A failed plan edit remains on its screen, but the old backup dialog receives only the saved snapshot. Leaving that screen to export can discard the pending edit. A recovery file must identify the unsaved candidate honestly.
+
+The new document uses this contract:
+
+```ts
+interface UnsavedRecovery {
+  format: 'hearth-unsaved-recovery-v1';
+  schemaVersion: 2;
+  capturedAt: string;
+  baseRevision: number | null;
+  state: BudgetState;
+}
+```
+
+It has no `revision` or `savedAt`. `capturedAt` records capture time. `baseRevision` identifies the saved state from which the edit began. It is not a successful-save claim. `createUnsavedRecovery` validates and copies the complete candidate. `encodeUnsavedRecovery` uses the shared encryption envelope. `decodeRecoveryDocument` returns either a saved snapshot or this unsaved document. The older `decodeBackup` helper remains saved-backup-only.
+
+Explicit restore replaces a whole budget. It does not merge changes. It checks the current expected revision independently of `baseRevision`. It creates a real revision and save time only when storage commits. A newer saved state remains in history after an explicit replacement. No helper automatically writes the candidate over newer data.
+
+The UI must keep a failed candidate separate from the saved snapshot. Pending candidates must count in exit and unload checks. An unrelated successful save must not silently discard a candidate that contains different edits. A second failed candidate also needs an explicit retain or replacement policy. The UI owner is implementing these controls.
+
+R17 was reproduced without a database. The real validator accepted 90,000 maximum-value refunds and 200 maximum-value expense targets. The month screen's spending-left calculation then exceeded the safe integer range. The corrected reserve uses the largest actual expense-plan total, with the existing single-amount reserve as its minimum. It does not apply an unused worst-case plan to every budget.
+
+No stored amount editor reaches `Number.MAX_SAFE_INTEGER`. Each transaction, target, and starting balance is limited to `MAX_CENTS`. The two-decimal editor conversion preserves cents within that field limit. Larger aggregates use exact currency formatting.
+
+No additional release-blocking overwrite path was found in the inspected native transaction, migration, or revision checks. Distinct normalized account nicknames remain isolated in import signatures and file hashes. Nicknames are still the account identifier. Separate accounts need separate nicknames. Card CSV credits depend on the selected account type; only supported bank CSV headers auto-detect bank type. A reusable account-type preference remains later product work.
+
+At 03:43, all 58 focused domain, backup, browser-store, and real-SQLite tests passed. Tests include encrypted unsaved documents, wrong passwords, unsupported state and metadata, honest capture metadata, both restore backends, stale restore refusal, preserved newer history, and the arithmetic regression. The global TypeScript check still saw the UI owner's in-progress `BackupDialog` export. It reported no core or storage type error.
+
+This pass did not terminate a real native process during a transaction. It did not measure a near-limit database on a phone. Those device checks remain separate from the source and isolated-SQLite evidence.

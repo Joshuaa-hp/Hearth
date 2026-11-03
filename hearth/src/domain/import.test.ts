@@ -24,6 +24,19 @@ function preview(count = 1): StatementPreview {
 }
 
 describe('safe import commit', () => {
+  it('keeps the same candidate metadata on an unchanged import retry', async () => {
+    const state = createEmptyState();
+    const draft = await prepareImport(state, preview(), 'Everyday');
+    const importedAt = '2026-11-03T12:00:00.000Z';
+    const first = commitImport(state, draft, importedAt);
+    const retry = commitImport(state, draft, importedAt);
+    expect(retry.state).toEqual(first.state);
+    expect(retry.state.imports[0].importedAt).toBe(importedAt);
+    expect(retry.state.transactions[0].fingerprint).toBe(draft.rows[0].fingerprint);
+    expect(() => commitImport(state, draft, '2026-02-30T12:00:00.000Z')).toThrow();
+    expect(state.transactions).toHaveLength(0);
+  });
+
   it('uses the legacy source signature and SHA-256 occurrence fingerprint', async () => {
     const draft = await prepareImport(createEmptyState(), preview(), 'Everyday');
     expect(draft.rows[0].fingerprint).toBe(

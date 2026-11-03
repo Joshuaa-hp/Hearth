@@ -42,6 +42,8 @@ Import classification is a suggestion. Broad text such as `transfer` is ambiguou
 
 Use stable IDs and source occurrence fingerprints. Retain legacy fingerprints unchanged. Exact duplicates are excluded by default. Equal rows within one source file can be legitimate separate transactions. Keep their occurrence ordinal. Similar rows require review and must not be deleted automatically.
 
+Each editable amount has the existing `MAX_CENTS` limit. Aggregate validation also reserves space for the largest actual expense-plan total. A net-refund month can add that total to spending left. The reserve is at least `MAX_CENTS` for starting-balance arithmetic. This prevents an accepted state from producing an inexact amount or a currency-render error. It does not reserve unused maximum targets for every category.
+
 ## Persistence and recovery
 
 Use IndexedDB for browser state and revision history. Use native SQLite for iOS and Android. Commit the new snapshot and its history in one storage transaction. Check the expected revision inside that transaction. Use a cross-tab notification only to request a reload. It is not a substitute for the revision check.
@@ -135,3 +137,33 @@ An unreadable possible source stops migration. A failed copy leaves SQLite witho
 SQLite can reuse pages after history removal. Its file need not shrink immediately. A quota or disk failure must preserve the last committed budget. Large-data memory, background interruption, upgrade, and restore tests remain native release gates.
 
 At 03:05 local time, all 92 source tests and both offline-shell checks passed. The full TypeScript check passed. The source suite includes real SQLite transaction tests, mocked native bridge checks, legacy-source detection, failed migration rollback, and the encrypted recovery size boundary. Native compiler and device results remain separate evidence.
+
+# ADR-003: Explicit recovery documents for failed saves
+
+**Status:** Accepted. Core support is implemented. User-interface verification is pending.
+
+**Date:** 2026-11-03
+
+**Deciders:** Hearth implementation team under the authorized local data-protection scope.
+
+## Context
+
+A storage failure can leave a valid edit in memory. A conflict can also leave a valid candidate based on an older saved revision. The regular backup screen exports the saved snapshot. It cannot honestly label an uncommitted candidate as a saved revision or save time.
+
+## Decision
+
+Use the separate `hearth-unsaved-recovery-v1` document format. It contains the validated state, `capturedAt`, and `baseRevision`. It has no saved `revision` or `savedAt`. Capture copies the state immediately, so later form edits cannot change an already retained candidate.
+
+Reuse the existing local encryption envelope and size limits. The encrypted plaintext can contain a saved backup or an unsaved recovery document. The decoder validates its document type after decryption. The ordinary `decodeBackup` API stays saved-backup-only. The restore flow uses `decodeRecoveryDocument` and shows the distinction before replacement.
+
+An unsaved document never authorizes an automatic overwrite. Explicit restore validates its complete state and checks the current expected revision. It replaces the budget and does not merge. Only the real commit assigns a new saved revision and time. The displaced saved state remains in local history.
+
+The UI must retain the pending candidate separately from the last saved snapshot. Exit and unload checks include it. A later unrelated save must not silently clear different pending edits. Replacing or discarding a candidate requires an explicit policy and user action. The default recovery export offers encryption through the existing file dialog.
+
+## Consequences and checks
+
+The file can preserve a failed edit without changing active storage. Its base revision helps the user understand that it may omit newer saved changes. It does not provide an automatic merge. Restore must state that it replaces the current budget.
+
+Focused core tests cover honest metadata, state copying, plain and encrypted round trips, wrong passwords, unknown fields and schemas, size boundaries, and conflict-checked restore in IndexedDB and real SQLite. A newer saved revision remains recoverable from history after an explicit replacement.
+
+At 03:43 local time, all 58 focused domain and storage tests passed, including this format and the arithmetic-limit correction. The visible failed-save controls, candidate lifetime guards, native exit behavior, and browser failure-to-download-to-restore path still need UI integration checks. A core pass is not a pass for that full user flow.

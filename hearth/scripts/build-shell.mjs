@@ -12,15 +12,21 @@ export async function shellAssets(dist) {
       const name = `${prefix}${entry.name}`;
       if (
         entry.isDirectory() &&
-        ['assets/', 'icons/', 'fonts/', 'pdfjs/'].some((allowed) => `${name}/`.startsWith(allowed))
+        ['assets/', 'icons/', 'fonts/', 'licenses/', 'pdfjs/'].some((allowed) =>
+          `${name}/`.startsWith(allowed),
+        )
       )
         await visit(join(folder, entry.name), `${name}/`);
       else if (
         entry.isFile() &&
-        (['index.html', 'manifest.webmanifest', 'offline.js', 'THIRD_PARTY_NOTICES.txt'].includes(
-          name,
-        ) ||
-          /^(?:assets|icons|fonts|pdfjs)\//.test(name)) &&
+        ([
+          'index.html',
+          'unsupported.html',
+          'manifest.webmanifest',
+          'offline.js',
+          'THIRD_PARTY_NOTICES.txt',
+        ].includes(name) ||
+          /^(?:assets|icons|fonts|licenses|pdfjs)\//.test(name)) &&
         !name.endsWith('.map')
       )
         paths.push(`./${name}`);

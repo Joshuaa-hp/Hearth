@@ -4,6 +4,7 @@ import type { BudgetSnapshot } from '../domain/types';
 import { createRepository } from './repository';
 import type { BudgetRepository } from './repository';
 import { sqliteTestDriver } from './sqlite.test-helper';
+import { createUnsavedRecovery } from './backup';
 
 const stores: ReturnType<typeof sqliteTestDriver>[] = [],
   repositories: BudgetRepository[] = [];
@@ -31,6 +32,32 @@ afterEach(async () => {
 });
 
 describe('native repository contract against real SQLite', () => {
+  it('restores an unsaved candidate without merging or bypassing current revisions', async () => {
+    const { repo } = setup();
+    const initial = await repo.save(createEmptyState(), null);
+    const recovery = createUnsavedRecovery(
+      { ...initial.state, notes: 'Unsaved native candidate' },
+      initial.revision,
+      '2026-11-03T10:00:00.000Z',
+    );
+    const newer = await repo.save(
+      { ...initial.state, notes: 'Newer native edit' },
+      initial.revision,
+    );
+    await expect(repo.restore(recovery, initial.revision)).rejects.toMatchObject({
+      name: 'ConflictError',
+    });
+    expect((await repo.load())?.state.notes).toBe('Newer native edit');
+    const restored = await repo.restore(recovery, newer.revision);
+    expect(restored.revision).toBe(2);
+    expect(restored.savedAt).toBe('2026-11-03T11:00:00.000Z');
+    expect(restored.state.notes).toBe('Unsaved native candidate');
+    expect(recovery).not.toHaveProperty('revision');
+    expect((await repo.recover(newer.revision, restored.revision)).state.notes).toBe(
+      'Newer native edit',
+    );
+  });
+
   it('creates native schema with full synchronous writes and persists a snapshot', async () => {
     const { repo, store, make } = setup();
     expect(await repo.load()).toBeNull();

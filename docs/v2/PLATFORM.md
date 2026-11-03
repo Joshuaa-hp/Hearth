@@ -63,7 +63,7 @@ CSV and PDF parsing run on the device. A parsed result is a draft. It does not s
 
 CSV parsing accepts quoted fields, quoted line breaks, UTF-8, Windows-1252, and empty trailing Chase fields. It rejects nonempty surplus fields and invalid rows. It uses integer cents. It does not round amounts. Ambiguous transfer text stays in the totals and gets a review notice.
 
-PDF.js uses a local worker and local font, character-map, and decoder files. Imports are limited to 20 MB and 100 PDF pages. OCR is not included. PDF row extraction can be incomplete. Supported Chase card summaries are checked independently. A mismatch blocks that draft. Other PDFs require a manual comparison with statement totals.
+PDF.js uses its matching legacy library and worker from the same pinned version. Both include compatibility code for newer PDF.js APIs such as `Promise.withResolvers`. Font, character-map, and decoder files stay local. Imports are limited to 20 MB and 100 PDF pages. OCR is not included. PDF row extraction can be incomplete. Supported Chase card summaries are checked independently. A mismatch blocks that draft. Other PDFs require a manual comparison with statement totals.
 
 Reports use the saved month only. Refunds reduce spending. Transfers stay outside income and spending. CSV exports use full category paths and protect spreadsheet formula cells. PDF reports include full category names, group totals, zero targets, and progress bars. Long names wrap and continue on later pages.
 
@@ -97,7 +97,17 @@ npm run cap:sync
 
 Android source requires JDK 21, Android SDK 36, Gradle 8.14.3, and Android Gradle Plugin 8.13.0. It targets SDK 36 and supports API 24 or later. This computer has SDKs 31, 33, 34, and 35 under `C:\Program Files (x86)\Android\android-sdk`. Its newest located JDK is 17.0.14. JDK 21, SDK 36, and a cached Gradle distribution were not found. No SDK install or license acceptance was performed.
 
-iOS requires macOS and Xcode 26 or later for Capacitor 8. The project supports iOS 15 or later. Xcode is not available on this Windows computer. [iOS setup](https://capacitorjs.com/docs/ios).
+iOS requires macOS and Xcode 26 or later for Capacitor 8. Hearth declares iOS 16.4 as its minimum. Xcode is not available on this Windows computer. [iOS setup](https://capacitorjs.com/docs/ios).
+
+## Runtime baseline
+
+Hearth declares Safari 16.4 or Chromium 110 as its browser baseline. The native iOS target is 16.4. Native Android still supports API 24 or later, but its WebView must be version 110 or later. Android OS version alone does not identify the WebView version.
+
+These values match the [browser build targets in pinned PDF.js 5.4.624](https://github.com/mozilla/pdf.js/blob/v5.4.624/gulpfile.mjs#L82). The app uses that release's legacy library and legacy worker. Vite targets `chrome110` and `safari16.4`. A JavaScript build target changes syntax output. It does not supply missing browser APIs.
+
+Before loading App or opening budget storage, a capability check verifies the required dialog, cloning, array, crypto, worker, stream, text, file-read, and cancellation APIs. It shows an update message when a required API is absent. It does not require `Promise.withResolvers`; the legacy PDF bundle supplies that method. Capacitor also checks the Android WebView version and has a local update page for an old component.
+
+The exact minimum versions have not been executed in this session. The current simulator is iOS 26. Current Chromium and WebKit tests are separate evidence. A regression that removes `Promise.withResolvers` checks the actual local PDF import path. That check does not prove complete Safari 16.4 support. Run a minimum-version matrix before publishing a support claim.
 
 On a prepared Android build machine:
 
@@ -174,6 +184,8 @@ The latest verified Capacitor CLI and rimraf versions still use the affected dep
 ### Bundled notices
 
 The build creates `THIRD_PARTY_NOTICES.txt` from installed production package licenses. It includes optional production paths, so it can list more packages than a particular browser session loads. PDF.js and font licenses are also kept beside their local assets.
+
+The PDF.js legacy bundle embeds core-js 3.47.0. Its MIT notice is kept under `public/licenses/` and included in the generated notices. It is not a separate installed runtime dependency.
 
 Noto Sans files come from the official [Noto repository](https://github.com/notofonts/noto-fonts). They use SIL Open Font License 1.1. The full notice is in `public/fonts/OFL.txt`. SHA-256:
 

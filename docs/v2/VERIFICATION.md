@@ -1,61 +1,61 @@
 # Verification record
 
-Use synthetic data for all tests. Record the command, result, and limits after each check. An unchecked item is not a verified feature.
+Use synthetic data for all tests. Record the command, result, and limits after each check. An unchecked item is not a verified feature. Checked items below refer to the tested synthetic web and core flows. Native and assistive-technology limits are listed separately.
 
 ## Required checks
 
 ### Money and imports
 
-- [ ] Store amounts as integer cents. Reject invalid amounts and excess decimal places.
-- [ ] A card purchase increases spending once. Both sides of its payment remain transfers.
-- [ ] Refunds reduce the correct expense category.
-- [ ] Reject invalid calendar dates. Use posting dates when present.
-- [ ] Parse quoted CSV fields, UTF-8 byte-order marks, Windows line endings, and trailing empty fields.
-- [ ] Keep legitimate repeated rows within one source file. Skip saved source occurrences on repeated imports.
-- [ ] Report malformed or unsupported rows before any save.
-- [ ] Parse supported text PDFs locally. Report incomplete extraction and unsupported scans.
-- [ ] A rule applies only to the matching transaction type. An override remains editable.
-- [ ] Save once after rapid repeated button presses.
+- [x] Store amounts as integer cents. Reject invalid amounts and excess decimal places.
+- [x] A card purchase increases spending once. Both sides of its payment remain transfers.
+- [x] Refunds reduce the correct expense category.
+- [x] Reject invalid calendar dates. Use posting dates when present.
+- [x] Parse quoted CSV fields, UTF-8 byte-order marks, Windows line endings, and trailing empty fields.
+- [x] Keep legitimate repeated rows within one source file. Skip saved source occurrences on repeated imports.
+- [x] Report malformed or unsupported rows before any save.
+- [x] Parse supported text PDFs locally. Report incomplete extraction and unsupported scans.
+- [x] A rule applies only to the matching transaction type. An override remains editable.
+- [x] Save once after rapid repeated button presses.
 
 ### State and recovery
 
-- [ ] Reload preserves the active month and saved data.
-- [ ] A failed storage write does not show a false success message.
-- [ ] Concurrent tabs cannot overwrite a newer saved revision.
-- [ ] Backup export and restore preserve every supported field.
-- [ ] A v1 backup migrates without changing the source file.
-- [ ] Invalid backups fail before they replace current data.
-- [ ] Wrong passwords and damaged encrypted files produce clear errors.
-- [ ] Selected deletion affects only selected rows. Month deletion affects only that month.
-- [ ] A recovery action restores deleted rows without duplicating data.
+- [x] Reload preserves the active month and saved data.
+- [x] A failed storage write does not show a false success message.
+- [x] Concurrent tabs cannot overwrite a newer saved revision.
+- [x] Backup export and restore preserve every supported field.
+- [x] A v1 backup migrates without changing the source file.
+- [x] Invalid backups fail before they replace current data.
+- [x] Wrong passwords and damaged encrypted files produce clear errors.
+- [x] Selected deletion affects only selected rows. Month deletion affects only that month.
+- [x] A recovery action restores deleted rows without duplicating data.
 
 ### User interface
 
-- [ ] Desktop, tablet, and phone layouts have no unintended horizontal page scroll.
-- [ ] Main actions remain readable and usable at narrow widths.
-- [ ] Keyboard focus is visible. Dialog focus enters and returns correctly.
+- [x] Desktop, tablet, and phone layouts have no unintended horizontal page scroll.
+- [x] Main actions remain readable and usable at narrow widths.
+- [x] Keyboard focus is visible. Dialog focus enters and returns correctly.
 - [ ] Form controls have labels. Status changes are available to assistive technology.
-- [ ] Changing a review category does not reset the row list position.
-- [ ] Batch selection has a clear scope and count across pages and filters.
-- [ ] Import completion displays the relevant month.
-- [ ] Category hierarchy totals count each transaction once.
-- [ ] The report includes all categories with planned and actual amounts.
-- [ ] Empty states explain the next action. Sample data cannot be mistaken for household data.
+- [x] Changing a review category does not reset the row list position.
+- [x] Batch selection has a clear scope and count across pages and filters.
+- [x] Import completion displays the relevant month.
+- [x] Category hierarchy totals count each transaction once.
+- [x] The report includes all categories with planned and actual amounts.
+- [x] Empty states explain the next action. Sample data cannot be mistaken for household data.
 
 ### Offline and release boundaries
 
-- [ ] The production web build works without the Python service.
-- [ ] The installed app shell opens offline after its first successful load.
+- [x] The production web build works without the Python service.
+- [x] The cached web app opens offline after its first successful load.
 - [ ] No transaction content leaves the device during normal flows.
-- [ ] PDF worker code, fonts, icons, and other assets load from the app itself.
-- [ ] Service worker updates do not erase the budget or force an unsaved review to reload.
-- [ ] Browser storage limits and backup responsibilities are stated clearly.
-- [ ] Native iOS and Android status is reported separately from responsive web checks.
-- [ ] Household statements, databases, exports, credentials, and unrelated research stay out of Git.
+- [x] PDF worker code, fonts, icons, and other assets load from the app itself.
+- [x] Service worker updates preserve the budget and wait while a plan has unsaved edits.
+- [x] Browser storage limits and backup responsibilities are stated clearly.
+- [x] Native iOS and Android status is reported separately from responsive web checks.
+- [x] Household statements, databases, exports, credentials, and unrelated research stay out of Git.
 
 ## Test results
 
-Implementation is in progress.
+Implementation and native validation continue. The detailed entries below record each checkpoint. A browser pass does not imply a native or public-release pass.
 
 ### Baseline, November 3
 
@@ -116,3 +116,25 @@ The combined account flow now verifies card purchases, a refund, a lump payment,
 All review findings listed above have code fixes and regression coverage. The AES-GCM boundary test allows its authentication tag. Safe aggregate amounts and removed-plan targets are validated. Transfer matching is narrower. Existing duplicate source fingerprints remain visible after an explicit restore, while normal saves cannot increase their count.
 
 Native execution is still pending at this checkpoint. Native source checks and compilation are separate from simulator and physical-device evidence.
+
+### Remote execution findings and targeted follow-up
+
+Run `41627634000` found three failed checks. These results do not replace the successful compiler results from the first checkpoint.
+
+- The browser plan-copy check observed a prior success message, then reloaded before the new save finished. It now waits for the current form's saved state. The focused local check passes. The UI also clears a prior success message when a new save starts.
+- The Android app compiled, but its new test code used an untyped matcher. The matcher now has the required String type. Runtime checks await the next build.
+- The iOS simulator opened Hearth, created an empty native budget, and opened the transaction form. Its first text-entry action failed because the field had no keyboard focus. The next run disconnects the simulator hardware keyboard, waits for the software keyboard, and records failure attachments. No transaction persistence or encrypted-share pass is claimed from this run.
+
+The import browser check now sends two save clicks before React can render the disabled button. Exactly 200 rows remain. The repeated-file save still adds no rows. The focused local check passes.
+
+Four moderate advisories affect development-only transitive packages. The production graph still has zero known advisories. The platform record explains the affected commands and the reason for retaining the compatible locked versions. This does not establish that the app is vulnerability-free.
+
+### Failed-save recovery and runtime compatibility checkpoint
+
+Run `41628801916` passed all 22 flows in both remote browser engines. Its native checks failed. The Android command included a generated plugin's separate test APK, which had conflicting Kotlin dependencies. The workflow now targets only Hearth's app and app test. The iOS screenshot showed an automatically opened date picker over Description. The UI fix requires another native run.
+
+The next local integrated build passed 110 tests in 14 files, 6 shell/native-configuration checks, and all 25 Chrome flows. The browser checks include an encrypted unsaved recovery file, honest captured-state preview, restoration of the failed candidate, retention of later form edits, successful plan retry, and safe refusal of an unsupported runtime.
+
+The PDF browser regression first failed with `Promise.withResolvers is not a function`. It passes with the bundled legacy PDF.js library and matching worker. This API-removal check is not a full Safari 16.4 device test.
+
+A later narrow change makes import-attempt metadata stable across a failed save and retry. All 9 domain import tests pass. The 3 focused failed-save browser flows also pass. The import retry saves the row once and preserves it after reload. The full browser suite now contains 26 flows for the next CI run.

@@ -75,3 +75,15 @@ The next local checkpoint passes the production build, 100 unit tests, 5 offline
 The UI now guards unsaved notes and import reviews across month changes. Dialog keyboard focus, Android Back event handling, recovery, and waiting app updates have browser checks. These checks do not replace device or screen-reader tests.
 
 Native persistence and encrypted-backup cancellation tests are ready for Android and iOS simulator execution. The workflow will run them at the next pushed checkpoint. Execution results are still pending. The active native database remains protected by the OS sandbox rather than app-level encryption. Encrypted exports use a password chosen by the user.
+
+## Fourth checkpoint, about 3:55 a.m.
+
+Remote run `41628801916` passed all 22 browser flows in both Chromium and WebKit. Android's new app test compiled, but an unnecessary generated plugin test target failed. The workflow now builds only the app and its test APK. It also sets explicit Android tool paths.
+
+The iOS failure screenshot identified a product defect: automatic Date focus opened a calendar over the next field. The transaction dialog now focuses its heading. Date width and dialog safe-area limits were corrected. A native rerun must verify these changes.
+
+The compatibility check reproduced a PDF failure when `Promise.withResolvers` was absent. The matching PDF.js legacy library and worker now pass that actual-file import. Declared minimums are iOS 16.4 and Android WebView 110. Minimum-version execution remains a release gate. Unsupported runtimes stop before the budget opens.
+
+The new failed-save recovery document preserves a validated candidate without claiming that it was saved. It has a capture time and base revision. Encrypted export is the default. Restoring it replaces the current budget after review and revision checks. The UI retains one candidate and requires explicit discard before saving different changes.
+
+The integrated local build passed 110 unit tests, 6 static checks, and 25 Chrome flows. A subsequent stable import-attempt timestamp passed all 9 focused domain import tests and all 3 failed-save browser flows. The next full browser suite contains 26 flows. Native persistence and sharing still need a passing execution result.

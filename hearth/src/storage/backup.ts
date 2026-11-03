@@ -1,5 +1,13 @@
 import type { BudgetSnapshot } from '../domain/types';
 import {
+  isUnsavedRecovery,
+  parseRecoveryDocument,
+  validateUnsavedRecovery,
+} from './recovery-document';
+import type { RecoveryDocument, UnsavedRecovery } from './recovery-document';
+export { createUnsavedRecovery, isUnsavedRecovery } from './recovery-document';
+export type { RecoveryDocument, UnsavedRecovery } from './recovery-document';
+import {
   knownFields,
   MAX_STATE_BYTES,
   migrateBackup,
@@ -97,12 +105,14 @@ function authenticatedHeader(
 }
 
 async function encodeWithLimit(
-  snapshot: BudgetSnapshot,
+  document: RecoveryDocument,
   passphrase: string | undefined,
   maxBytes: number,
 ): Promise<string> {
-  const validated = migrateBackup(snapshot);
-  const plain = JSON.stringify({ format: 'hearth-budget-v2', ...validated });
+  const validated = parseRecoveryDocument(document);
+  const plain = JSON.stringify(
+    isUnsavedRecovery(validated) ? validated : { format: 'hearth-budget-v2', ...validated },
+  );
   const bytes = encoder.encode(plain);
   if (bytes.length > maxBytes)
     throw new ValidationError('This recovery file exceeds the supported size limit.');
@@ -133,7 +143,7 @@ async function decodeWithLimit(
   input: string,
   passphrase: string | undefined,
   maxBytes: number,
-): Promise<BudgetSnapshot> {
+): Promise<RecoveryDocument> {
   if (typeof input !== 'string' || input.length > maxBytes * 2 + 2048)
     throw new ValidationError('This recovery file exceeds the supported size limit.');
   let value: unknown;
@@ -146,7 +156,7 @@ async function decodeWithLimit(
   if (object.format !== 'hearth-encrypted-backup') {
     if (encoder.encode(input).byteLength > maxBytes)
       throw new ValidationError('The recovery file exceeds the supported size limit.');
-    return migrateBackup(object);
+    return parseRecoveryDocument(object);
   }
   knownFields(
     object,
@@ -191,7 +201,7 @@ async function decodeWithLimit(
   if (plain.byteLength > maxBytes)
     throw new ValidationError('The recovery file exceeds the supported size limit.');
   try {
-    return migrateBackup(JSON.parse(decoder.decode(plain)));
+    return parseRecoveryDocument(JSON.parse(decoder.decode(plain)));
   } catch (error) {
     if (error instanceof ValidationError) throw error;
     throw new ValidationError('The decrypted recovery file is not valid budget data.');
@@ -207,9 +217,19 @@ export function createBackupCodec(maxPlaintextBytes = MAX_BACKUP_BYTES) {
   )
     throw new ValidationError('Invalid recovery file size limit.');
   return {
-    encodeBackup: (snapshot: BudgetSnapshot, passphrase?: string) =>
-      encodeWithLimit(snapshot, passphrase, maxPlaintextBytes),
-    decodeBackup: (input: string, passphrase?: string) =>
+    async encodeBackup(snapshot: BudgetSnapshot, passphrase?: string) {
+      return encodeWithLimit(migrateBackup(snapshot), passphrase, maxPlaintextBytes);
+    },
+    async decodeBackup(input: string, passphrase?: string): Promise<BudgetSnapshot> {
+      const document = await decodeWithLimit(input, passphrase, maxPlaintextBytes);
+      if (isUnsavedRecovery(document))
+        throw new ValidationError('Use the restore flow for an unsaved recovery file.');
+      return document;
+    },
+    async encodeUnsavedRecovery(document: UnsavedRecovery, passphrase?: string) {
+      return encodeWithLimit(validateUnsavedRecovery(document), passphrase, maxPlaintextBytes);
+    },
+    decodeRecoveryDocument: (input: string, passphrase?: string) =>
       decodeWithLimit(input, passphrase, maxPlaintextBytes),
   };
 }
@@ -217,3 +237,5 @@ export function createBackupCodec(maxPlaintextBytes = MAX_BACKUP_BYTES) {
 const defaultCodec = createBackupCodec();
 export const encodeBackup = defaultCodec.encodeBackup;
 export const decodeBackup = defaultCodec.decodeBackup;
+export const encodeUnsavedRecovery = defaultCodec.encodeUnsavedRecovery;
+export const decodeRecoveryDocument = defaultCodec.decodeRecoveryDocument;

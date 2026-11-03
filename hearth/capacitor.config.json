@@ -8,9 +8,14 @@
     "iosScheme": "capacitor",
     "androidScheme": "https",
     "cleartext": false,
+    "errorPath": "unsupported.html",
     "allowNavigation": []
   },
-  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false },
+  "android": {
+    "minWebViewVersion": 110,
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
   "ios": { "limitsNavigationsToAppBoundDomains": true, "webContentsDebuggingEnabled": false },
   "plugins": {
     "CapacitorHttp": { "enabled": false },

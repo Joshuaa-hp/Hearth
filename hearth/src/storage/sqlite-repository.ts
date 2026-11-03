@@ -10,6 +10,7 @@ import {
 } from '../domain/validation';
 import { ConflictError, StorageError, writeFailure } from './contracts';
 import type { BudgetRepository } from './contracts';
+import { stateFromRecoveryDocument } from './recovery-document';
 
 export type SqlValue = string | number | null;
 export interface SqliteDriver {
@@ -363,7 +364,9 @@ export function createSqliteRepository(options: SqliteRepositoryOptions): Budget
     save: (state, expectedRevision) =>
       operation((driver) => write(driver, state, expectedRevision, false)),
     restore: (input, expectedRevision) =>
-      operation((driver) => write(driver, migrateBackup(input).state, expectedRevision, true)),
+      operation((driver) =>
+        write(driver, stateFromRecoveryDocument(input), expectedRevision, true),
+      ),
     history: () =>
       operation(async (driver) => {
         const rows = await driver.query(

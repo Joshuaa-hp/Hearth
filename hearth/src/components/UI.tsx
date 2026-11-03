@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import type { BudgetState, Category, TransactionKind } from '../domain';
+import { RecoveryActions } from './Recovery';
 
 export type SaveBudget = (state: BudgetState, message?: string) => Promise<boolean>;
 
@@ -74,11 +75,13 @@ export function Dialog({
   children,
   onClose,
   wide = false,
+  focusHeading = false,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   wide?: boolean;
+  focusHeading?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const prior = useRef<HTMLElement | null>(null);
@@ -86,7 +89,9 @@ export function Dialog({
     prior.current = document.activeElement as HTMLElement;
     const dialog = ref.current!;
     dialog.showModal();
-    dialog.querySelector<HTMLElement>('[data-initial-focus]')?.focus();
+    dialog
+      .querySelector<HTMLElement>(focusHeading ? '.dialog-heading h2' : '[data-initial-focus]')
+      ?.focus();
     return () => {
       dialog.close();
       if (prior.current?.isConnected) prior.current.focus();
@@ -133,7 +138,7 @@ export function Dialog({
       }}
     >
       <div className="dialog-heading">
-        <h2>{title}</h2>
+        <h2 tabIndex={-1}>{title}</h2>
         <button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}>
           <Icon name="close" />
         </button>
@@ -276,10 +281,17 @@ export function uid() {
   return crypto.randomUUID();
 }
 
-export function ErrorText({ message }: { message: string }) {
+export function ErrorText({
+  message,
+  recoveryAction = false,
+}: {
+  message: string;
+  recoveryAction?: boolean;
+}) {
   return message ? (
-    <p className="inline-error" role="alert">
-      {message}
-    </p>
+    <div className="inline-error" role="alert">
+      <p>{message}</p>
+      {recoveryAction && <RecoveryActions />}
+    </div>
   ) : null;
 }

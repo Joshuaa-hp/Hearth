@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { createEmptyState } from '../domain/budget';
 import { createRepository, type BudgetRepository } from './repository';
+import { createUnsavedRecovery } from './backup';
 
 const repositories: BudgetRepository[] = [];
 function repository(factory = new IDBFactory(), name = 'synthetic-budget') {
@@ -20,6 +21,33 @@ afterEach(() => {
 });
 
 describe('atomic local persistence', () => {
+  it('restores an unsaved candidate only through explicit conflict-checked replacement', async () => {
+    const repo = repository();
+    const initial = await repo.save(createEmptyState(), null);
+    const recovery = createUnsavedRecovery(
+      { ...initial.state, notes: 'Unsaved candidate' },
+      initial.revision,
+      '2026-11-03T09:00:00.000Z',
+    );
+    const newer = await repo.save(
+      { ...initial.state, notes: 'Newer saved edit' },
+      initial.revision,
+    );
+    await expect(repo.restore(recovery, initial.revision)).rejects.toMatchObject({
+      name: 'ConflictError',
+    });
+    expect((await repo.load())?.state.notes).toBe('Newer saved edit');
+    const restored = await repo.restore(recovery, newer.revision);
+    expect(restored.revision).toBe(2);
+    expect(restored.savedAt).toBe('2026-11-03T10:00:00.000Z');
+    expect(restored.state.notes).toBe('Unsaved candidate');
+    expect(recovery.baseRevision).toBe(0);
+    expect(recovery).not.toHaveProperty('savedAt');
+    expect((await repo.recover(newer.revision, restored.revision)).state.notes).toBe(
+      'Newer saved edit',
+    );
+  });
+
   it('starts empty and keeps a saved budget across repository instances', async () => {
     const factory = new IDBFactory(),
       first = repository(factory),

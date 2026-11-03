@@ -35,7 +35,13 @@ test('200-row import keeps review position, chooses its month, and skips a repea
     .selectOption('food');
   await page.getByRole('button', { name: 'Apply category', exact: true }).click();
   await page.getByLabel('I checked the selected rows, totals, and affected months.').check();
-  await page.getByRole('button', { name: 'Save 200 transactions', exact: true }).click();
+  const saveImport = page.getByRole('button', { name: 'Save 200 transactions', exact: true });
+  await expect(saveImport).toBeEnabled();
+  // Trigger both handlers before React can render the disabled state.
+  await saveImport.evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
   await expect(page.getByRole('heading', { name: 'Transactions', exact: true })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByLabel('Budget month', { exact: true })).toHaveValue('2026-08');

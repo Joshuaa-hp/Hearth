@@ -15,6 +15,7 @@ test('only built application assets enter the offline cache', async () => {
     await Promise.all(
       [
         'index.html',
+        'unsupported.html',
         'manifest.webmanifest',
         'offline.js',
         'THIRD_PARTY_NOTICES.txt',
@@ -33,6 +34,7 @@ test('only built application assets enter the offline cache', async () => {
       './index.html',
       './manifest.webmanifest',
       './offline.js',
+      './unsupported.html',
     ]);
   } finally {
     await rm(root, { recursive: true, force: true });

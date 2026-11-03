@@ -99,3 +99,21 @@ Keep development private until all gates pass:
 - Build Android with the supported Android Studio, SDK, and Java toolchain. Protect the release signing key. A release must be signed. See [Android release preparation](https://developer.android.com/studio/publish/preparing).
 
 The overnight result can be a tested local web build and native source preparation. Do not label it as a signed, device-tested, store-ready release without that evidence.
+
+## Recommended next increment after the morning review
+
+First resolve the device and active-storage security answers in [QUESTIONS.md](QUESTIONS.md). If app unlock or encrypted active storage is required before private use, that work takes priority over screen polish.
+
+Otherwise, deliver a small repeat-import increment:
+
+1. Let the user choose a saved account nickname and type together. Start with no invented account. A card nickname must not return with Checking / savings selected. Keep old transaction types unchanged.
+2. Make the empty Month screen shorter. Show one main Import action, one manual-entry action, and one plan action. Hide zero-value summary cards and duplicate empty panels until they add information.
+3. Make phone review show a useful row sooner. Keep required warnings visible. Place routine file detail and repeated instructions in disclosures. Keep description, amount, date, category, and flagged status easy to scan. Put less-used edits behind Edit details.
+4. Move Remove from month into a row action. Keep target and actual values together. Preserve the current explicit month-only behavior.
+5. Walk through one synthetic month on the chosen phone and tablet, then a private household file only with the owner's direction. Check import, one correction, plan, monthly PDF, backup, and restore.
+
+Do not add sync, bank connections, AI, or wider planning features to this increment. A local account list does not require credentials or a bank connection. Prefer a stable account ID for later metadata while preserving the legacy account nickname on migrated transactions.
+
+The current importer auto-detects a known checking/savings header set. Chase card CSV credits rely on the selected account type. Selecting Checking / savings can classify a positive card credit as income. This makes the account nickname/type pair the first product correction after the immediate save-recovery work.
+
+Keep public submission separate. A source build, CI result, browser check, or simulator check does not prove actual-device behavior or screen-reader access.

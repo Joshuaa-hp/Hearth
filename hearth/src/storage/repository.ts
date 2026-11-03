@@ -14,6 +14,7 @@ import type { BudgetRepository } from './contracts';
 import { createSqliteRepository } from './sqlite-repository';
 import type { SqliteDriver } from './sqlite-repository';
 import { legacyDatabaseExists } from './legacy-indexeddb';
+import { stateFromRecoveryDocument } from './recovery-document';
 export { ConflictError, StorageError } from './contracts';
 export type { BudgetRepository } from './contracts';
 
@@ -212,7 +213,7 @@ function createIndexedDbRepository(options: RepositoryOptions = {}): BudgetRepos
     load: readCurrent,
     save: (state, expectedRevision) => write(state, expectedRevision, false),
     async restore(input, expectedRevision) {
-      return write(migrateBackup(input).state, expectedRevision, true);
+      return write(stateFromRecoveryDocument(input), expectedRevision, true);
     },
     async history() {
       const database = await open();
