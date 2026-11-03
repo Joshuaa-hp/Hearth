@@ -10,7 +10,13 @@ Foundation verification finished on November 3 at about 8:02 a.m. The tested cod
 - Draft pull request: [Hearth v2 foundation](https://github.com/Joshuaa-hp/Hearth/pull/1).
 - Main still contains the existing app. The new app is in `hearth/`. The existing app and household data remain unchanged.
 - All project records are under `docs/`. Current v2 instructions start in [README.md](README.md).
-- The morning report includes all four unresolved questions in [QUESTIONS.md](QUESTIONS.md). No answer has been recorded yet.
+- Joshua's morning answers and follow-up sharing request are recorded in [QUESTIONS.md](QUESTIONS.md). He confirmed optional household invitations, relative iPhone/iPad test targets, and no bank integrations. Security terms and uploaded-file formats are clarified there.
+
+## Next planning track
+
+Joshua requested research and a recommendation for private household sharing. The proposed design uses a household-owned hub, encrypted selected-month documents, and approved-device permissions. Solo use remains local. A hosted relay would require a separate explicit product choice. This work changes plans only. The app has no invitations or sync yet.
+
+See [HOUSEHOLD-ARCHITECTURE.md](HOUSEHOLD-ARCHITECTURE.md), [HOUSEHOLD-FLOWS.md](HOUSEHOLD-FLOWS.md), and [SHARING-PLATFORM-REVIEW.md](SHARING-PLATFORM-REVIEW.md). The requested physical test targets are the second-newest iPhone generation and newest iPad; exact models remain to be verified.
 
 ## Verified result
 

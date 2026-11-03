@@ -78,11 +78,14 @@ The declared native baseline is iOS 16.4 and Android WebView 110. Minimum-versio
 - [STATUS.md](STATUS.md): current state and work controls.
 - [PRODUCT-PLAN.md](PRODUCT-PLAN.md): scope and release gates.
 - [ARCHITECTURE.md](ARCHITECTURE.md): technical choices and limits.
+- [HOUSEHOLD-ARCHITECTURE.md](HOUSEHOLD-ARCHITECTURE.md): proposed encrypted household sharing and its limits.
+- [HOUSEHOLD-FLOWS.md](HOUSEHOLD-FLOWS.md): proposed invitations, permissions, and shared-month workflows.
+- [SHARING-PLATFORM-REVIEW.md](SHARING-PLATFORM-REVIEW.md): network, device, and key-storage research for sharing.
 - [CONTRACTS.md](CONTRACTS.md): data and module contracts.
 - [DESIGN.md](DESIGN.md): visual and interaction rules.
 - [VERIFICATION.md](VERIFICATION.md): test evidence and open checks.
 - [SECURITY-REVIEW.md](SECURITY-REVIEW.md): data boundaries, controls, and release limits.
 - [FOUNDATION-AUDIT.md](FOUNDATION-AUDIT.md): required deliverables, evidence, and remaining checks.
-- [QUESTIONS.md](QUESTIONS.md): decisions for Joshua.
+- [QUESTIONS.md](QUESTIONS.md): Joshua's decisions, term explanations, and remaining choices.
 
 Keep all project documents in `docs/`. Keep household files, databases, backups, exports, credentials, and signing keys out of Git.
