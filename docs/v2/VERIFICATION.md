@@ -138,3 +138,16 @@ The next local integrated build passed 110 tests in 14 files, 6 shell/native-con
 The PDF browser regression first failed with `Promise.withResolvers is not a function`. It passes with the bundled legacy PDF.js library and matching worker. This API-removal check is not a full Safari 16.4 device test.
 
 A later narrow change makes import-attempt metadata stable across a failed save and retry. All 9 domain import tests pass. The 3 focused failed-save browser flows also pass. The import retry saves the row once and preserves it after reload. The full browser suite now contains 26 flows for the next CI run.
+
+### Checkpoint at about 4:17 a.m.
+
+- Remote run `41631601749` passed all 26 flows in Chromium and all 26 in WebKit.
+- The local full run passed 26 Chrome flows after the File step began requiring an explicit account nickname and type.
+- `vitest run` passed 111 tests in 14 files. Shell and native-configuration checks passed all 6 tests.
+- The later remote web job stopped at formatting for `Import.tsx`. The file was formatted. This failure did not execute the browser tests.
+- Android compiled the app and its instrumentation APK. The package check found no Internet permission. Its first emulator start could not locate the generated AVD. The next run found the AVD but lacked space for its default 6 GiB data partition. CI now requests a dedicated 2 GiB test partition and stops early if the emulator process exits. Device execution remains pending. The setting follows the [emulator hardware property definition](https://android.googlesource.com/platform/prebuilts/android-emulator/+/master/linux-x86_64/lib/hardware-properties.ini). It does not change Hearth's state limit.
+- The latest iOS simulator run created a budget and entered Description and Amount. This confirms progress past the date-picker defect. Account nickname entry then failed because the field remained beneath the numeric keyboard. The accessibility hierarchy shows that the attempted tap added a digit to Amount. The form and gesture helper are being corrected. No persistence or sharing pass is claimed yet.
+
+The iOS evidence comes from a dedicated iPhone 17 Pro simulator on iOS 26. It is not a physical phone test or a minimum-version test. The synthetic failure files remain in ignored `tmp/ci/`. CI retains failure artifacts for one day.
+
+The next local production build and formatting check pass. All 27 Chrome flows pass in 46.3 seconds. The added short-viewport test checks 16-pixel form text, initial heading focus, field reachability, and a complete manual save at 390 by 420 CSS pixels. The UI owner's simulated visual-viewport check also keeps the account field within the dialog at keyboard-sized height. These browser checks do not replace the next native keyboard run.

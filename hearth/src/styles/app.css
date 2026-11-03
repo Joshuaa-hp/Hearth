@@ -96,6 +96,7 @@ a {
 input,
 select,
 textarea {
+  font-size: 16px;
   border: 1px solid #7d907f;
   border-radius: 9px;
   padding: 11px 12px;
@@ -125,7 +126,7 @@ input[type='file'] {
   border: none;
   padding: 12px 0;
   min-height: 48px;
-  font-size: 14px;
+  font-size: 16px;
 }
 input[type='file']::file-selector-button {
   min-height: 44px;
@@ -2154,7 +2155,7 @@ pre {
   }
   .file-picker input {
     width: 100%;
-    font-size: 14px;
+    font-size: 16px;
   }
   .import-setup .actions > button {
     width: 100%;
@@ -2321,6 +2322,18 @@ input::-webkit-date-and-time-value {
     100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 48px
   );
   max-width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 32px);
+  overscroll-behavior: contain;
+  scroll-padding-block: 16px;
+}
+.dialog.dialog-keyboard {
+  position: fixed;
+  inset-block-start: calc(var(--dialog-viewport-top, 0px) + env(safe-area-inset-top, 0px) + 12px);
+  inset-block-end: auto;
+  margin-block: 0;
+  max-height: calc(
+    var(--dialog-viewport-height, 100dvh) - env(safe-area-inset-top, 0px) -
+      env(safe-area-inset-bottom, 0px) - 24px
+  );
 }
 .recovery-notice {
   flex-direction: column;

@@ -154,6 +154,10 @@ adb shell am instrument -w -e class local.hearth.budget.HearthPersistenceTest#ph
 
 Phase 1 creates a budget and a synthetic transaction. It also requests a password-encrypted backup, checks the native share chooser, cancels, and checks that the backup reminder stays unchanged. It accepts confirmed cleanup or a clear unconfirmed result with a bounded private-cache expiry. It logs that branch without file contents. Phase 2 checks the saved row after the process restart. These tests use Espresso-Web as a test-only dependency. They do not need an app reset hook. Check each instrumentation result for failures.
 
+`phase3_parseAndSaveSyntheticPdfWithNativeWorker` then supplies an 873-byte PDF generated inside the Java test. A test-only Espresso-Web Atom assigns a local `File` to the input and dispatches its change event. The user interface chooses an explicit card account and type. Real Review and Save actions parse and save the row. A worker probe requires a same-origin module worker, a `GetTextContent` request, replies, and no worker error. A main-thread fallback does not satisfy that check. The test also presses native Back on an unsaved review, cancels the leave prompt, and checks that the row remains after Activity and WebView recreation.
+
+This phase does not test the Android document picker. Its fixture is one unencrypted page with a standard Western font. It does not test scans, OCR, image decoding, CJK character maps, arbitrary layouts, power loss, or a second full process restart after PDF save. The fixture and probe passed a separate desktop Chrome check. Native Android execution must be recorded separately.
+
 The official App plugin forwards native Android Back presses to the UI. The UI decides whether to close a dialog, confirm unsaved changes, return to Month, or exit. Browser and iOS hosts keep their normal navigation behavior.
 
 Prettier is a pinned development tool. `npm run format` formats maintained web source. Coordinate that command with other source edits. `npm run format:check` only checks formatting.

@@ -89,10 +89,55 @@ export function Dialog({
     prior.current = document.activeElement as HTMLElement;
     const dialog = ref.current!;
     dialog.showModal();
+    const viewport = window.visualViewport;
+    let scrollFrame = 0;
+    const keepFieldVisible = () => {
+      cancelAnimationFrame(scrollFrame);
+      scrollFrame = requestAnimationFrame(() => {
+        if (viewport && viewport.scale > 1.05) return;
+        const active = document.activeElement as HTMLElement | null;
+        if (!active || !dialog.contains(active) || !active.matches('input,select,textarea')) return;
+        const bounds = dialog.getBoundingClientRect();
+        const field = active.getBoundingClientRect();
+        const top = Math.max(bounds.top + 16, (viewport?.offsetTop ?? 0) + 16);
+        const bottom = Math.min(
+          bounds.bottom - 16,
+          (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight) - 16,
+        );
+        if (field.bottom > bottom) dialog.scrollTop += field.bottom - bottom;
+        else if (field.top < top) dialog.scrollTop -= top - field.top;
+      });
+    };
+    const fitKeyboardViewport = () => {
+      const keyboardOpen =
+        !!viewport && viewport.scale <= 1.05 && viewport.height < window.innerHeight - 100;
+      dialog.classList.toggle('dialog-keyboard', keyboardOpen);
+      if (keyboardOpen) {
+        dialog.style.setProperty('--dialog-viewport-top', `${viewport.offsetTop}px`);
+        dialog.style.setProperty('--dialog-viewport-height', `${viewport.height}px`);
+      } else {
+        dialog.style.removeProperty('--dialog-viewport-top');
+        dialog.style.removeProperty('--dialog-viewport-height');
+      }
+      keepFieldVisible();
+    };
+    viewport?.addEventListener('resize', fitKeyboardViewport);
+    viewport?.addEventListener('scroll', fitKeyboardViewport);
+    window.addEventListener('resize', fitKeyboardViewport);
+    dialog.addEventListener('focusin', keepFieldVisible);
+    fitKeyboardViewport();
     dialog
       .querySelector<HTMLElement>(focusHeading ? '.dialog-heading h2' : '[data-initial-focus]')
       ?.focus();
     return () => {
+      cancelAnimationFrame(scrollFrame);
+      viewport?.removeEventListener('resize', fitKeyboardViewport);
+      viewport?.removeEventListener('scroll', fitKeyboardViewport);
+      window.removeEventListener('resize', fitKeyboardViewport);
+      dialog.removeEventListener('focusin', keepFieldVisible);
+      dialog.classList.remove('dialog-keyboard');
+      dialog.style.removeProperty('--dialog-viewport-top');
+      dialog.style.removeProperty('--dialog-viewport-height');
       dialog.close();
       if (prior.current?.isConnected) prior.current.focus();
       else document.getElementById('main-content')?.focus();

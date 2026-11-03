@@ -1,4 +1,5 @@
 import XCTest
+import CoreGraphics
 
 /// Run on a fresh simulator install. This test uses synthetic entries only.
 final class HearthPersistenceTests: XCTestCase {
@@ -8,6 +9,27 @@ final class HearthPersistenceTests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launch()
+    }
+
+    override func tearDownWithError() throws {
+        if testRun?.hasSucceeded == false {
+            let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            screenshot.name = "Native smoke failure screen"
+            screenshot.lifetime = .keepAlways
+            add(screenshot)
+            let details: String
+            if let currentApp = app, currentApp.state != .notRunning {
+                details = currentApp.debugDescription
+            } else {
+                details = "Hearth was not running at failure teardown."
+            }
+            let hierarchy = XCTAttachment(string: details)
+            hierarchy.name = "Native smoke failure hierarchy"
+            hierarchy.lifetime = .keepAlways
+            add(hierarchy)
+        }
+        app?.terminate()
+        try super.tearDownWithError()
     }
 
     func testFreshBudgetAndTransactionSurviveRelaunch() throws {
@@ -90,14 +112,55 @@ final class HearthPersistenceTests: XCTestCase {
         }
         XCTAssertTrue(keyboardVisible, "A real tap must show the software keyboard before typing. Run the dedicated simulator with its hardware keyboard disconnected.")
         element.typeText(text)
+        if element.elementType != .secureTextField {
+            let value = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", text), object: element)
+            XCTAssertEqual(XCTWaiter.wait(for: [value], timeout: 5), .completed, "Typing must change the intended field.")
+        }
     }
 
     private func reveal(_ element: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 10))
-        for _ in 0..<6 {
-            if element.isHittable { return }
-            app.webViews.firstMatch.swipeUp()
+        for _ in 0..<8 {
+            let webView = app.webViews.firstMatch
+            let visible = webView.frame.intersection(app.windows.firstMatch.frame)
+            let keyboard = app.keyboards.firstMatch
+            let keyboardPresent = keyboard.exists
+            var bottom = keyboardPresent ? min(visible.maxY, keyboard.frame.minY) : visible.maxY
+            var accessoryFrames: [CGRect] = []
+            if keyboardPresent {
+                // WKWebView's input accessory can be a separate Toolbar above
+                // the Keyboard element. It must not become a tap or drag target.
+                for toolbar in app.toolbars.allElementsBoundByIndex {
+                    let frame = toolbar.frame
+                    if frame.intersects(visible) && frame.maxY <= keyboard.frame.minY + 16
+                        && frame.maxY >= keyboard.frame.minY - 96 {
+                        accessoryFrames.append(frame)
+                        bottom = min(bottom, frame.minY)
+                    }
+                }
+            }
+            let target = element.frame
+            let aboveKeyboard = (!keyboardPresent || !keyboard.frame.intersects(target))
+                && !accessoryFrames.contains(where: { $0.intersects(target) })
+            let horizontallyInside = target.minX >= visible.minX && target.maxX <= visible.maxX
+            let insideVisibleArea = horizontallyInside && target.minY >= visible.minY + 12
+                && target.maxY <= bottom - 12
+            if element.isHittable && aboveKeyboard && insideVisibleArea { return }
+
+            XCTAssertTrue(horizontallyInside, "The field must fit the visible WebView width before a vertical scroll can reveal it.")
+            let availableHeight = bottom - visible.minY
+            XCTAssertGreaterThan(availableHeight, 120, "There must be room above the keyboard for a real scroll gesture.")
+            let lowerY = bottom - min(44, availableHeight * 0.15)
+            let upperY = visible.minY + min(90, availableHeight * 0.25)
+            let targetAbove = target.minY < visible.minY + 12
+            let startY = targetAbove ? upperY : lowerY
+            let endY = targetAbove ? lowerY : upperY
+            let appFrame = app.frame
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let start = origin.withOffset(CGVector(dx: visible.midX - appFrame.minX, dy: startY - appFrame.minY))
+            let end = origin.withOffset(CGVector(dx: visible.midX - appFrame.minX, dy: endY - appFrame.minY))
+            start.press(forDuration: 0.05, thenDragTo: end)
         }
-        XCTAssertTrue(element.isHittable, "The requested control must be reachable in the native web view.")
+        XCTFail("The requested control must become fully visible above the keyboard after bounded real scroll gestures.")
     }
 }

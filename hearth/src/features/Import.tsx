@@ -269,7 +269,9 @@ export function ImportView({
                   onChange={(e) => setAccountType(e.target.value as AccountType | '')}
                   required
                 >
-                  <option value="" disabled>Choose account type</option>
+                  <option value="" disabled>
+                    Choose account type
+                  </option>
                   <option value="bank">Checking / savings</option>
                   <option value="card">Credit card</option>
                 </select>

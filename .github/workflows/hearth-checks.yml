@@ -104,12 +104,24 @@ jobs:
           sdkmanager 'system-images;android-36;google_apis;x86_64'
           echo no | avdmanager create avd --force --name hearth-ci --path "$ANDROID_AVD_HOME/hearth-ci.avd" --package 'system-images;android-36;google_apis;x86_64'
           test -f "$ANDROID_AVD_HOME/hearth-ci.ini"
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          const config = join(process.env.ANDROID_AVD_HOME, 'hearth-ci.avd', 'config.ini');
+          const content = readFileSync(config, 'utf8').replace(/^disk\.dataPartition\.size=.*\r?\n?/gm, '');
+          writeFileSync(config, `${content}\ndisk.dataPartition.size=2G\n`);
+          NODE
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -x hearth-ci
-          "$ANDROID_HOME/emulator/emulator" -avd hearth-ci -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics > "$RUNNER_TEMP/hearth-emulator.log" 2>&1 &
-          timeout 180 adb wait-for-device
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd hearth-ci -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -memory 2048 -cores 2 > "$RUNNER_TEMP/hearth-emulator.log" 2>&1 &
+          emulator_pid=$!
           ready=false
           for attempt in $(seq 1 90); do
-            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              cat "$RUNNER_TEMP/hearth-emulator.log"
+              exit 1
+            fi
+            if [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = 1 ]; then
               ready=true
               break
             fi
@@ -132,6 +144,7 @@ jobs:
           run_phase phase1_createBudgetAndSaveSyntheticTransaction
           adb shell am force-stop local.hearth.budget
           run_phase phase2_verifySavedTransactionAfterProcessRestart
+          run_phase phase3_parseAndSaveSyntheticPdfWithNativeWorker
       - name: Capture synthetic emulator failure details
         if: failure()
         run: |

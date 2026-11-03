@@ -2,7 +2,7 @@
 
 Hearth is a local budget app for a monthly review. It imports selected files, helps you check transactions, and compares spending with your plan. The new app uses React and TypeScript. It has no Python service, bank connection, AI service, analytics, or automatic device sync.
 
-The web version is under test. Android and iOS source projects are in development. See [VERIFICATION.md](VERIFICATION.md) for the checks that have passed. Native source files do not prove that an app works on a device.
+The web version has passed the recorded browser tests. Android debug and unsigned iOS simulator builds also pass. Native use is still under test. See [VERIFICATION.md](VERIFICATION.md) for the exact checks and limits. A build does not prove that an app works on a device.
 
 ## Open the new app on this computer
 
@@ -42,6 +42,12 @@ The browser stores saved state in IndexedDB, its local database. Hearth also kee
 
 The active browser database is not encrypted by Hearth. A password-protected backup is a separate encrypted file. Keep its password safe. Hearth cannot recover a lost password.
 
+If a valid save fails, Hearth keeps one unsaved recovery copy in memory. Use **Export unsaved recovery** to protect that copy before closing the app. Password protection is enabled by default. The file records its capture time and base revision. It does not claim that the changes were saved.
+
+You can retry the same changes through their original Save action. Different saves remain blocked until you explicitly discard the recovery copy. Export does not discard it. Discard keeps the current form fields, but it removes the retained recovery copy. An unexported copy can be lost when the app closes.
+
+Use **Restore a backup** to inspect and restore an unsaved recovery file. Restore replaces the whole current budget after confirmation. It does not merge the copy with later edits.
+
 Normal use does not send financial records to a service. Your browser or operating system still controls file selection, downloads, sharing, and device backup settings. A selected export destination can be a cloud folder. Choose the destination yourself.
 
 After the first complete web load, the app can use its cached files offline. Keep a full backup before changing browser profiles or clearing site data. The app cache contains code, fonts, and icons. It does not contain imported statements.
@@ -50,19 +56,22 @@ Git stores source code only. It does not move your budget between computers. Use
 
 ## Development
 
-Install a compatible Node.js runtime, then run these commands from `hearth/`:
+Install Node.js 22.12.0 or later, then run these commands from `hearth/`:
 
 ```powershell
 npm ci
 npm run build
 npm run test
 npm run check:shell
+npm run check:native
 npm run test:e2e
 ```
 
 The browser tests use synthetic data on port 4174. They do not use the normal app store on port 4173. The default local browser is installed Google Chrome. Set `HEARTH_TEST_BROWSER` to `webkit` or `firefox` only after installing the matching Playwright browser. A WebKit test is a browser-engine check. It is not an iPhone device test.
 
 Package installation needs network access. Normal budget use does not. On this computer, use the bundled npm command in [PLATFORM.md](PLATFORM.md) if the npm command on PATH fails.
+
+The declared native baseline is iOS 16.4 and Android WebView 110. Minimum-version execution is still a release check. Current simulator and browser tests do not prove that baseline. Unsupported runtimes show a local update message before the budget opens.
 
 ## Continue work
 

@@ -44,6 +44,12 @@ All delegated agents use GPT-6.1 Sol with extra-high reasoning.
 
 ## Current verified state
 
+Latest checkpoint: about 4:17 a.m. The local production build passed. All 111 unit tests, 6 shell/native-configuration checks, and 26 Chrome user flows passed. Remote run `41631601749` passed all 26 flows in both Chromium and WebKit. Later account-selection changes passed the 26-flow local run. Native execution is not yet a pass.
+
+Android and iOS app builds pass in CI. Native tests are exposing device-specific issues and test setup issues. The iOS test now enters Description and Amount. Its next field remains below the software keyboard. The team is correcting field reachability and checking mobile font sizes. Android emulator setup remains under investigation. The later checkpoint entries below preserve the evidence in order.
+
+Import now requires an explicit account nickname and type. Failed saves can be exported as encrypted unsaved recovery files. The source branch is private and has a draft pull request. The existing app, main branch, and household data remain unchanged.
+
 The existing v1 app remains in place. No household data has been changed for this work. The new React/TypeScript production web build passes. It needs no Python server. Build tools use the installed npm under `C:/Program Files/nodejs/`; no global repair is needed.
 
 At the first complete check, v2 passed 52 unit tests, 2 offline-shell tests, and 9 browser tests. The browser checks covered legacy restore, local persistence, manual refunds, category edits, 105-row deletion, concurrent tabs, a 200-row import, repeated-import prevention, subcategory creation, and five viewport widths. Offline reload and first-use PDF export also passed without external requests. The v1 baseline passed 28 Python tests and 6 frontend tests.
