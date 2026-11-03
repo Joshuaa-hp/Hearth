@@ -140,10 +140,13 @@ jobs:
             cat "$RUNNER_TEMP/hearth-$1.log"
             grep -q 'OK (1 test)' "$RUNNER_TEMP/hearth-$1.log"
           }
-          run_phase phase1_createBudgetAndSaveSyntheticTransaction
+          failures=0
+          if ! run_phase phase1_createBudgetAndSaveSyntheticTransaction; then failures=1; fi
           adb shell am force-stop local.hearth.budget
-          run_phase phase2_verifySavedTransactionAfterProcessRestart
-          run_phase phase3_parseAndSaveSyntheticPdfWithNativeWorker
+          if ! run_phase phase2_verifySavedTransactionAfterProcessRestart; then failures=1; fi
+          if ! run_phase phase3_parseAndSaveSyntheticPdfWithNativeWorker; then failures=1; fi
+          if ! run_phase phase4_verifyEncryptedBackupCancellation; then failures=1; fi
+          exit "$failures"
       - name: Capture synthetic emulator failure details
         if: failure()
         run: |
@@ -151,6 +154,14 @@ jobs:
           if adb get-state >/dev/null 2>&1; then
             adb logcat -d > build/android-smoke/logcat.txt || true
             adb exec-out screencap -p > build/android-smoke/screen.png || true
+            for phase in phase1 phase2 phase3-import phase3-reopen phase4; do
+              mkdir -p "build/android-smoke/$phase"
+              for file in screen.png active-window.json dom.json status.json screen-capture-error.txt active-window-capture-error.txt dom-capture-error.txt; do
+                if ! adb exec-out run-as local.hearth.budget cat "files/native-smoke/$phase/$file" > "build/android-smoke/$phase/$file" 2>/dev/null; then
+                  rm -f -- "build/android-smoke/$phase/$file"
+                fi
+              done
+            done
           fi
           cp "$RUNNER_TEMP"/hearth-*.log build/android-smoke/ 2>/dev/null || true
       - name: Keep synthetic emulator failure details
@@ -207,12 +218,9 @@ jobs:
           console.log(`Selected ${device.name}`);
           NODE
       - name: Prepare the simulator software keyboard
-        timeout-minutes: 5
-        run: |
-          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
-          xcrun simctl boot '${{ steps.simulator.outputs.device_id }}'
-          xcrun simctl bootstatus '${{ steps.simulator.outputs.device_id }}' -b
+        run: defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
       - name: Run native launch and persistence checks
+        timeout-minutes: 15
         run: >-
           xcodebuild test -project ios/App/App.xcodeproj -scheme App
           -configuration Debug
@@ -220,6 +228,7 @@ jobs:
           -derivedDataPath build/ios-simulator
           -resultBundlePath build/ios-smoke.xcresult
           -only-testing:HearthUITests
+          -parallel-testing-enabled NO
           CODE_SIGNING_ALLOWED=NO
       - name: Keep synthetic simulator failure details
         if: failure()

@@ -103,6 +103,33 @@ The failed-save recovery copy is implemented as immediate resilience work. It pr
 
 Recommended scope after the morning answers: reusable account selection, a shorter empty Month, and a compact phone review. Complete the chosen device walk-through before adding features or preparing a public release.
 
+## Bounded screen polish after review
+
+The empty Month and routine review layout were shortened. This did not change storage, parsing, account profiles, category hierarchy, or monthly plan removal.
+
+Measurements used the same synthetic four-row card CSV before and after the changes. The viewport height was 1000 CSS pixels. Coordinates are from the top of the initial viewport before scrolling.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Phone 390px: first manual-entry action | 1213px | 588px |
+| Phone 390px: monthly-target action | 1363px | 648px |
+| Phone 390px: first normal review row | 1156px | 696px |
+| Phone 390px: first flagged review row | 1206px | 746px |
+| Desktop 1440px: first normal review row | 795px | 714px |
+| Desktop 1440px: first flagged review row | 824px | 743px |
+
+The phone's fixed save bar began at 855px. The first normal row's description input ended at 841px, above that bar. The flagged fixture retained an additional visible notice; its description input ended at 891px and still needed a short scroll. No warning was hidden to force it above the fold. The empty phone view had no zero-value cards and no page scroll at this viewport height.
+
+Behavior changes:
+
+- The empty Month consolidates the repeated Import and empty activity sections. Import transactions, Add a transaction, Set monthly targets, and Monthly PDF report remain available with those names.
+- File metadata and Choose another file are inside File details. Back to transactions stays visible.
+- Select all stays visible beside the review filter. Select new and Clear selection are inside Change selected rows.
+- The selected count, income, net spending, transfer count, full parser notices, confirmation, and save controls remain available. Review notices remain open by default.
+- A filtered review hid a transfer row. Select all still selected all four file rows. The visible scope text states that hidden rows are included.
+
+Open and closed File details had no page overflow at the tested phone and desktop widths. All changes were checked in a synthetic browser context. These are not native keyboard or physical-device results. Root owns the final production browser regression run.
+
 ## Failed-save recovery evidence
 
 One valid failed save can remain in memory. A different write is blocked before storage changes until the user explicitly discards that recovery copy. Export does not clear it. There is no hidden queue and no global retry that bypasses a form's completion behavior.

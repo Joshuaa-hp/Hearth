@@ -724,6 +724,55 @@ function MonthView({
     .filter((t) => t.date.startsWith(month))
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 5);
+  const emptyMonth = !totals.transactionCount && !totals.plannedIncome && !totals.plannedExpenses;
+  if (emptyMonth)
+    return (
+      <>
+        <PageTitle
+          title={monthLabel(month)}
+          subtitle="Your month, in view."
+          action={
+            <button className="primary" onClick={() => go('import')}>
+              <Icon name="import" />
+              Import transactions
+            </button>
+          }
+        />
+        <section className="panel empty-month">
+          <Empty
+            title="Your month starts here"
+            action={
+              <>
+                <button onClick={add}>Add a transaction</button>
+                <button onClick={() => go('plan')}>Set monthly targets</button>
+              </>
+            }
+          >
+            Start with a file or a transaction.
+          </Empty>
+          {totals.starting !== 0 && (
+            <details className="explanation">
+              <summary>How this month adds up</summary>
+              <div className="detail-row">
+                <span>Starting balance</span>
+                <strong>{formatMoney(totals.starting)}</strong>
+              </div>
+              <div className="detail-row">
+                <span>Budget ending balance</span>
+                <strong>{formatMoney(totals.available)}</strong>
+              </div>
+              <p className="small muted">This is a budget calculation. It is not a bank balance.</p>
+            </details>
+          )}
+          <div className="panel-foot">
+            <button className="text-button" onClick={report} disabled={busy}>
+              <Icon name="file" />
+              Monthly PDF report
+            </button>
+          </div>
+        </section>
+      </>
+    );
   return (
     <>
       <PageTitle

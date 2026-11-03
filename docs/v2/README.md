@@ -81,6 +81,7 @@ The declared native baseline is iOS 16.4 and Android WebView 110. Minimum-versio
 - [CONTRACTS.md](CONTRACTS.md): data and module contracts.
 - [DESIGN.md](DESIGN.md): visual and interaction rules.
 - [VERIFICATION.md](VERIFICATION.md): test evidence and open checks.
+- [SECURITY-REVIEW.md](SECURITY-REVIEW.md): data boundaries, controls, and release limits.
 - [QUESTIONS.md](QUESTIONS.md): decisions for Joshua.
 
 Keep all project documents in `docs/`. Keep household files, databases, backups, exports, credentials, and signing keys out of Git.

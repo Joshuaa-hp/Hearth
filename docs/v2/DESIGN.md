@@ -41,6 +41,8 @@ Show a quiet welcome card with the Hearth mark and a single short explanation. P
 
 Start opens the previous calendar month with zero amounts and generic categories. Remember the last selected month after that. It does not invent household targets. The empty Month screen has **Import transactions** as its primary action and **Add a transaction** as its secondary action. Put **Set monthly targets** near the empty plan state.
 
+When a month has no transactions and no income or expense targets, show one short empty-state panel. Hide zero summary cards and repeated empty sections. Keep manual entry, monthly targets, and the monthly PDF action available. If a starting balance exists, keep its calculation in a disclosure.
+
 A sample preview is optional. It must say **Sample budget** on every screen. Keep its data in memory. Never copy it to a real budget without a separate explicit action.
 
 ## Month
@@ -68,6 +70,8 @@ Deletion confirmation states the exact count, month, and scope. Confirm uses **D
 Use a visible three-step indicator: **1 File**, **2 Review**, **3 Saved**. Keep selected file contents local. At File, request account nickname and account type. Show statement ending date only for PDF when needed. File picker text states supported formats and limits. **Review file** is the sole primary action.
 
 At Review, show filename, row count, date range, selected count, income total, net spending total, and transfer count. Keep these compact. Show parser warnings before the rows. Unsupported or malformed data must not look ready to save. Put raw extracted text in a closed disclosure.
+
+Routine filename, account, date range, and Choose another file controls are inside **File details**, closed by default. **Back to transactions** remains visible beside it. Keep all parser notices outside this disclosure and open by default. Keep **Select all** beside the visible filter. Put **Select new** and **Clear selection** inside **Change selected rows** with the full selection-scope explanation. Select all still includes every file row, including hidden rows.
 
 Default to new rows. Saved duplicates start excluded. Explain the reason on each flagged row. A possible match is a warning, not proof. Allow legitimate repeated rows when their source occurrence differs.
 

@@ -2370,3 +2370,121 @@ input::-webkit-date-and-time-value {
     );
   }
 }
+
+/* Compact empty-month and import-review paths. */
+.empty-month {
+  max-width: 760px;
+}
+.empty-month .empty {
+  padding: 24px 12px 20px;
+}
+.empty-month .panel-foot {
+  margin-top: 0;
+  padding-top: 12px;
+  justify-content: center;
+}
+.import-review .page-title {
+  margin-bottom: 20px;
+}
+.import-review .import-steps {
+  margin-bottom: 16px;
+}
+.review-file-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  margin-bottom: 16px;
+}
+.review-file-details {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+.review-file-details[open] {
+  grid-column: 1 / -1;
+}
+.review-file-details > summary {
+  width: max-content;
+  max-width: 100%;
+  min-width: 120px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.review-file-details .review-file {
+  margin: 16px 0 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.review-file-tools > button {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  z-index: 1;
+  font-size: 14px;
+  padding: 11px 12px;
+}
+.import-review .review-toolbar {
+  gap: 8px 12px;
+  padding: 12px 0;
+}
+.review-selection-actions {
+  padding: 12px 0 4px;
+}
+.review-selection-actions p {
+  margin: 12px 0 0;
+}
+@media (max-width: 700px) {
+  .import-review .page-title {
+    margin-bottom: 12px;
+  }
+  .import-review .import-steps {
+    margin-bottom: 8px;
+  }
+  .import-review .review-file-tools {
+    margin-bottom: 12px;
+  }
+  .import-review .review-warnings {
+    margin-bottom: 16px;
+  }
+  .import-review .review-panel {
+    padding: 16px;
+  }
+  .import-review .review-totals {
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .import-review .review-totals > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+  }
+  .import-review .review-totals strong {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .import-review .review-toolbar label {
+    flex: 1 1 140px;
+    max-width: none;
+  }
+  .import-review .review-toolbar > button {
+    flex: 0 0 auto;
+  }
+  .import-review .review-toolbar {
+    padding: 8px 0;
+  }
+  .import-review .review-row {
+    padding-top: 12px;
+    padding-bottom: 16px;
+  }
+  .import-review .review-row-heading {
+    margin-bottom: 8px;
+  }
+}

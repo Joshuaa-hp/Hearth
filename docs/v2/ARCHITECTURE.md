@@ -140,7 +140,7 @@ At 03:05 local time, all 92 source tests and both offline-shell checks passed. T
 
 # ADR-003: Explicit recovery documents for failed saves
 
-**Status:** Accepted. Core support is implemented. User-interface verification is pending.
+**Status:** Accepted and implemented. Core and browser user-flow checks pass. Native recovery checks are pending.
 
 **Date:** 2026-11-03
 
@@ -166,4 +166,4 @@ The file can preserve a failed edit without changing active storage. Its base re
 
 Focused core tests cover honest metadata, state copying, plain and encrypted round trips, wrong passwords, unknown fields and schemas, size boundaries, and conflict-checked restore in IndexedDB and real SQLite. A newer saved revision remains recoverable from history after an explicit replacement.
 
-At 03:43 local time, all 58 focused domain and storage tests passed, including this format and the arithmetic-limit correction. The visible failed-save controls, candidate lifetime guards, native exit behavior, and browser failure-to-download-to-restore path still need UI integration checks. A core pass is not a pass for that full user flow.
+At 03:43 local time, all 58 focused domain and storage tests passed, including this format and the arithmetic-limit correction. The root agent later verified encrypted recovery export and restore, refusal of different pending edits, unchanged retry, and stable import retry in the 27-flow browser suite. Use `STATUS.md` for detailed integration evidence. Native recovery, native exit behavior, and physical-device checks remain pending.

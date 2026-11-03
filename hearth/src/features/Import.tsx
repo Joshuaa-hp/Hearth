@@ -221,17 +221,17 @@ export function ImportView({
     selected.reduce((n, row) => n + (row.kind === kind ? row.cents : 0), 0);
   return (
     <>
-      <fieldset className="busy-fields" disabled={busy}>
+      <fieldset className={`busy-fields${draft ? ' import-review' : ''}`} disabled={busy}>
         <PageTitle
           headingId="import-heading"
           title={draft ? 'Review transactions' : 'Import transactions'}
-          subtitle={
-            draft ? 'Check the details before you save.' : 'Choose a file from this device.'
-          }
+          subtitle={draft ? undefined : 'Choose a file from this device.'}
           action={
-            <button disabled={busy || reading} onClick={onCancel}>
-              Back to transactions
-            </button>
+            !draft && (
+              <button disabled={busy || reading} onClick={onCancel}>
+                Back to transactions
+              </button>
+            )
           }
         />
         <ol className="import-steps" aria-label="Import progress">
@@ -333,33 +333,41 @@ export function ImportView({
           </section>
         ) : (
           <>
-            <div className="review-file">
-              <div>
-                <Icon name="file" />
-                <span>
-                  <strong>{draft.fileName}</strong>
-                  <small>
-                    {draft.account} · {draft.rows.length} rows ·{' '}
-                    {draft.rows.map((r) => r.date).sort()[0]} to{' '}
-                    {draft.rows
-                      .map((r) => r.date)
-                      .sort()
-                      .at(-1)}
-                  </small>
-                </span>
-              </div>
-              <button
-                disabled={busy}
-                onClick={() => {
-                  setDraft(null);
-                  setAccount('');
-                  setAccountType('');
-                  setFile(null);
-                  setConfirmed(false);
-                  setInvalid({});
-                }}
-              >
-                Choose another file
+            <div className="review-file-tools">
+              <details className="review-file-details">
+                <summary>File details</summary>
+                <div className="review-file">
+                  <div>
+                    <Icon name="file" />
+                    <span>
+                      <strong>{draft.fileName}</strong>
+                      <small>
+                        {draft.account} · {draft.rows.length} rows ·{' '}
+                        {draft.rows.map((r) => r.date).sort()[0]} to{' '}
+                        {draft.rows
+                          .map((r) => r.date)
+                          .sort()
+                          .at(-1)}
+                      </small>
+                    </span>
+                  </div>
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      setDraft(null);
+                      setAccount('');
+                      setAccountType('');
+                      setFile(null);
+                      setConfirmed(false);
+                      setInvalid({});
+                    }}
+                  >
+                    Choose another file
+                  </button>
+                </div>
+              </details>
+              <button disabled={busy} onClick={onCancel}>
+                Back to transactions
               </button>
             </div>
             {draft.warnings.length > 0 && (
@@ -426,17 +434,24 @@ export function ImportView({
                     <option value="selected">Selected rows</option>
                   </select>
                 </label>
-                <div className="actions">
-                  <button onClick={() => selectMode('new')}>Select new</button>
-                  <button onClick={() => selectMode('all')}>Select all</button>
-                  <button onClick={() => selectMode('none')}>Clear selection</button>
-                </div>
-                <span className="small muted">
-                  Selection covers all file rows, including hidden rows.
+                <button aria-describedby="review-selection-scope" onClick={() => selectMode('all')}>
+                  Select all
+                </button>
+                <span id="review-selection-scope" className="small muted">
+                  All file rows, including hidden rows.
                 </span>
               </div>
               <details className="bulk-disclosure">
                 <summary>Change selected rows</summary>
+                <div className="review-selection-actions">
+                  <div className="actions">
+                    <button onClick={() => selectMode('new')}>Select new</button>
+                    <button onClick={() => selectMode('none')}>Clear selection</button>
+                  </div>
+                  <p className="small muted">
+                    Selection covers all file rows, including hidden rows.
+                  </p>
+                </div>
                 <div className="bulk-controls">
                   <label>
                     Category

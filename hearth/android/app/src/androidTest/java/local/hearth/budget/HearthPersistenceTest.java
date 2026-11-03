@@ -14,20 +14,32 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
+import android.graphics.Bitmap;
+import android.graphics.Rect;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.util.Base64;
 import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.webkit.WebView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.espresso.web.webdriver.Locator;
 import androidx.test.espresso.web.model.Atoms;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -40,7 +52,7 @@ public class HearthPersistenceTest {
 
     @Test
     public void phase1_createBudgetAndSaveSyntheticTransaction() {
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        withScenario("phase1", scenario -> {
             click("//button[contains(normalize-space(.),'Start my budget')]");
             click(TRANSACTIONS);
             click("//button[normalize-space(.)='Add transaction']");
@@ -51,13 +63,23 @@ public class HearthPersistenceTest {
             waitFor(SAVED);
             onWebView().withElement(findElement(Locator.XPATH, SAVED))
                 .check(webMatches(getText(), containsString(SAMPLE)));
+        });
+    }
 
+    @Test
+    public void phase4_verifyEncryptedBackupCancellation() {
+        withScenario("phase4", scenario -> {
             // Use the real crypto.subtle + Filesystem + native Share path.
+            waitFor(TRANSACTIONS);
             click("//button[normalize-space(.)='Settings']");
             click("//button[normalize-space(.)='Export backup']");
+            installBackupProbe();
             enterPassword("Backup password", "Synthetic test password 2026!");
             enterPassword("Repeat password", "Synthetic test password 2026!");
-            click("//form//button[normalize-space(.)='Export backup']");
+            onWebView().check(webMatches(Atoms.script(
+                "function(){var form=document.querySelector('dialog[open] form');return !!form&&form.checkValidity();}",
+                Atoms.castOrDie(Boolean.class)), is(true)));
+            click("//form//button[normalize-space(.)='Export backup' and not(@disabled)]");
             waitForNativeShare();
             Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
             instrumentation.getUiAutomation().injectInputEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK), true);
@@ -86,28 +108,26 @@ public class HearthPersistenceTest {
             click("//button[normalize-space(.)='Cancel']");
             onWebView().withElement(findElement(Locator.TAG_NAME, "body"))
                 .check(webMatches(getText(), not(containsString("Last backup requested:"))));
-            click(TRANSACTIONS);
-            waitFor(SAVED);
-        }
+        });
     }
 
     @Test
     public void phase2_verifySavedTransactionAfterProcessRestart() {
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        withScenario("phase2", scenario -> {
             click(TRANSACTIONS);
             waitFor(SAVED);
             onWebView().withElement(findElement(Locator.XPATH, SAVED))
                 .check(webMatches(getText(), containsString(SAMPLE)));
             onWebView().withElement(findElement(Locator.TAG_NAME, "body"))
                 .check(webMatches(getText(), containsString("$12.34")));
-        }
+        });
     }
 
     @Test
     public void phase3_parseAndSaveSyntheticPdfWithNativeWorker() {
         final String description = "NATIVE PDF WORKER SAMPLE";
         final String savedPdf = "//button[normalize-space(.)='" + description + "']";
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        withScenario("phase3-import", scenario -> {
             click(TRANSACTIONS);
             click("//button[normalize-space(.)='Import file']");
             onWebView().withElement(findElement(Locator.XPATH, "//label[contains(normalize-space(.),'Account nickname')]/input"))
@@ -173,14 +193,144 @@ public class HearthPersistenceTest {
             onWebView().withElement(findElement(Locator.TAG_NAME, "body"))
                 .check(webMatches(getText(), containsString("$42.50")));
             Log.i("HearthNativeSmoke", "Synthetic PDF parsed by a same-origin module worker; native Back kept the unsaved import; reviewed row saved.");
-        }
+        });
         // A new Activity and WebView must load the committed row through SQLite.
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        withScenario("phase3-reopen", scenario -> {
             click(TRANSACTIONS);
             waitFor(savedPdf);
             onWebView().withElement(findElement(Locator.TAG_NAME, "body"))
                 .check(webMatches(getText(), containsString("$42.50")));
+        });
+    }
+
+    private static void withScenario(String phase, Consumer<ActivityScenario<MainActivity>> body) {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            final WebView[] view = new WebView[1];
+            scenario.onActivity(activity -> view[0] = activity.getBridge().getWebView());
+            try {
+                body.accept(scenario);
+            } catch (RuntimeException | AssertionError failure) {
+                // Capture while the real app and any chooser are still open.
+                // ActivityScenario.close() would otherwise replace them with Home.
+                captureFailure(phase, failure, view[0]);
+                throw failure;
+            }
         }
+    }
+
+    private static void installBackupProbe() {
+        String source = "function(){"
+            + "var p={startedAt:Date.now(),submitted:false,events:[],errors:[]};window.__hearthBackupProbe=p;"
+            + "function event(kind,name,state,extra){if(p.events.length<64)p.events.push({kind:kind,name:name,state:state,at:Date.now(),extra:extra||null});}"
+            + "function errorInfo(e){return {name:String(e&&e.name||'Error').slice(0,80),code:String(e&&e.code||'').slice(0,80)};}"
+            + "document.addEventListener('submit',function(){p.submitted=true;},true);"
+            + "window.addEventListener('error',function(e){if(p.errors.length<16)p.errors.push(errorInfo(e.error));});"
+            + "window.addEventListener('unhandledrejection',function(e){if(p.errors.length<16)p.errors.push(errorInfo(e.reason));});"
+            + "['importKey','deriveKey','encrypt'].forEach(function(name){"
+            + "var original=crypto.subtle[name].bind(crypto.subtle);crypto.subtle[name]=function(){"
+            + "event('crypto',name,'started');return original.apply(null,arguments).then(function(result){"
+            + "event('crypto',name,'resolved');return result;},function(error){event('crypto',name,'rejected',errorInfo(error));throw error;});};});"
+            + "var cap=window.Capacitor,original=cap.nativePromise;"
+            + "cap.nativePromise=function(plugin,method,options){"
+            + "if(plugin!=='Filesystem'&&plugin!=='Share')return original.apply(this,arguments);"
+            + "event('plugin',plugin+'.'+method,'started');return original.apply(this,arguments).then(function(result){"
+            + "var extra=plugin==='Share'&&method==='canShare'?{canShare:!!(result&&result.value)}:"
+            + "plugin==='Filesystem'&&method==='writeFile'?{hasUri:!!(result&&result.uri)}:null;"
+            + "event('plugin',plugin+'.'+method,'resolved',extra);return result;},function(error){"
+            + "event('plugin',plugin+'.'+method,'rejected',errorInfo(error));throw error;});};return true;}";
+        onWebView().check(webMatches(Atoms.script(source, Atoms.castOrDie(Boolean.class)), is(true)));
+    }
+
+    private static void captureFailure(String phase, Throwable failure, WebView view) {
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        File folder = new File(instrumentation.getTargetContext().getFilesDir(), "native-smoke/" + phase);
+        if (!folder.mkdirs() && !folder.isDirectory()) {
+            Log.e("HearthNativeSmoke", "Could not create the private diagnostic folder.");
+            return;
+        }
+        try {
+            Bitmap image = instrumentation.getUiAutomation().takeScreenshot();
+            if (image != null) {
+                try (FileOutputStream output = new FileOutputStream(new File(folder, "screen.png"))) {
+                    image.compress(Bitmap.CompressFormat.PNG, 100, output);
+                } finally { image.recycle(); }
+            }
+        } catch (Exception error) { recordCaptureError(folder, "screen", error); }
+        try {
+            AccessibilityNodeInfo root = instrumentation.getUiAutomation().getRootInActiveWindow();
+            JSONObject tree = new JSONObject();
+            tree.put("activePackage", root == null ? JSONObject.NULL : root.getPackageName());
+            tree.put("tree", root == null ? JSONObject.NULL : nodeSnapshot(root, new int[] { 0 }, 0));
+            writeDiagnostic(folder, "active-window.json", tree.toString(2));
+        } catch (Exception error) { recordCaptureError(folder, "active-window", error); }
+        try {
+            AtomicReference<String> snapshot = new AtomicReference<>("{\"captureError\":\"WebView callback timed out\"}");
+            CountDownLatch finished = new CountDownLatch(1);
+            String source = "(function(){try{var form=document.querySelector('dialog[open] form');"
+                + "var passwords=Array.from(document.querySelectorAll('dialog[open] input[type=password]'));"
+                + "return JSON.stringify({origin:location.origin,userAgent:navigator.userAgent,secureContext:isSecureContext,"
+                + "crypto:{subtle:!!crypto.subtle,importKey:typeof crypto.subtle?.importKey,deriveKey:typeof crypto.subtle?.deriveKey,encrypt:typeof crypto.subtle?.encrypt},"
+                + "plugins:{filesystem:!!window.Capacitor?.isPluginAvailable('Filesystem'),share:!!window.Capacitor?.isPluginAvailable('Share')},"
+                + "bodyText:document.body.innerText.slice(0,20000),alerts:Array.from(document.querySelectorAll('[role=alert]')).map(e=>e.innerText.slice(0,2000)),"
+                + "passwordLengths:passwords.map(e=>e.value.length),passwordsMatch:passwords.length===2&&passwords[0].value===passwords[1].value,"
+                + "formValid:form?Array.from(form.elements).every(e=>!e.validity||e.validity.valid):null,"
+                + "controls:form?Array.from(form.elements).map(e=>({tag:e.tagName,type:e.type,disabled:e.matches(':disabled'),valid:e.validity?.valid,validation:e.validationMessage||'',valueLength:typeof e.value==='string'?e.value.length:null,label:Array.from(e.labels||[]).map(l=>l.innerText).join(' ').slice(0,200),text:e.tagName==='BUTTON'?e.innerText:''})):[],"
+                + "probe:window.__hearthBackupProbe||null});}catch(e){return JSON.stringify({captureError:String(e.name)});}})()";
+            new Handler(Looper.getMainLooper()).post(() -> {
+                try {
+                    if (view == null) throw new IllegalStateException("No test WebView");
+                    view.evaluateJavascript(source, value -> {
+                        try {
+                            Object decoded = new org.json.JSONTokener(value).nextValue();
+                            snapshot.set(decoded instanceof String ? (String) decoded : "{\"captureError\":\"Empty WebView result\"}");
+                        } catch (Exception error) {
+                            snapshot.set("{\"captureError\":\"Invalid WebView result\"}");
+                        } finally { finished.countDown(); }
+                    });
+                } catch (Exception error) { finished.countDown(); }
+            });
+            finished.await(10, TimeUnit.SECONDS);
+            writeDiagnostic(folder, "dom.json", snapshot.get());
+            File cache = new File(instrumentation.getTargetContext().getCacheDir(), "hearth-exports");
+            File[] exports = cache.listFiles(File::isDirectory);
+            JSONObject status = new JSONObject();
+            status.put("exportFolderCount", exports == null ? 0 : exports.length);
+            status.put("failureType", failure.getClass().getName());
+            writeDiagnostic(folder, "status.json", status.toString(2));
+        } catch (Exception error) { recordCaptureError(folder, "dom", error); }
+        Log.i("HearthNativeSmoke", "Failure captured before Activity close in files/native-smoke/" + phase);
+    }
+
+    private static JSONObject nodeSnapshot(AccessibilityNodeInfo node, int[] count, int depth) throws Exception {
+        JSONObject value = new JSONObject();
+        if (++count[0] > 500 || depth > 30) return value.put("truncated", true);
+        Rect bounds = new Rect();
+        node.getBoundsInScreen(bounds);
+        value.put("class", node.getClassName());
+        value.put("package", node.getPackageName());
+        value.put("viewId", node.getViewIdResourceName());
+        value.put("bounds", bounds.toShortString());
+        value.put("focused", node.isFocused());
+        value.put("enabled", node.isEnabled());
+        value.put("text", node.isPassword() || node.isEditable() ? "<editable text omitted>" : node.getText());
+        value.put("description", node.isPassword() ? "<password description omitted>" : node.getContentDescription());
+        JSONArray children = new JSONArray();
+        for (int index = 0; index < node.getChildCount() && count[0] < 500; index++) {
+            AccessibilityNodeInfo child = node.getChild(index);
+            if (child != null) children.put(nodeSnapshot(child, count, depth + 1));
+        }
+        return value.put("children", children);
+    }
+
+    private static void writeDiagnostic(File folder, String name, String value) throws Exception {
+        try (FileOutputStream output = new FileOutputStream(new File(folder, name))) {
+            output.write(value.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private static void recordCaptureError(File folder, String part, Exception error) {
+        try { writeDiagnostic(folder, part + "-capture-error.txt", error.getClass().getName()); }
+        catch (Exception ignored) { Log.e("HearthNativeSmoke", "A private diagnostic could not be written."); }
     }
 
     private static void sendNativeBack() {

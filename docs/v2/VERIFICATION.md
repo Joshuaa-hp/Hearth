@@ -151,3 +151,23 @@ A later narrow change makes import-attempt metadata stable across a failed save 
 The iOS evidence comes from a dedicated iPhone 17 Pro simulator on iOS 26. It is not a physical phone test or a minimum-version test. The synthetic failure files remain in ignored `tmp/ci/`. CI retains failure artifacts for one day.
 
 The next local production build and formatting check pass. All 27 Chrome flows pass in 46.3 seconds. The added short-viewport test checks 16-pixel form text, initial heading focus, field reachability, and a complete manual save at 390 by 420 CSS pixels. The UI owner's simulated visual-viewport check also keeps the account field within the dialog at keyboard-sized height. These browser checks do not replace the next native keyboard run.
+
+### Native keyboard follow-up, about 4:42 a.m.
+
+Remote run `41635479353` passed all 27 flows in both browser engines. Android and iOS compiled. Native execution did not pass.
+
+The iOS test entered Description, Amount, and Account nickname correctly. It could not reach Save. The failure image showed a full-height dialog above the screen and a short visible area above the keyboard. The test gesture also started outside the visible dialog. The next checkpoint uses modal bounds for gestures and waits for geometry to settle.
+
+The platform review found that the app lacked Capacitor's keyboard resize support. Checkpoint `4302d16` pins official Keyboard 8.0.6, configures native WebView resize, and restores the iOS accessory bar before startup. Type checking, the platform build, 3 new startup-boundary tests, and native configuration checks pass locally. Device execution is still pending. The change follows [Capacitor Keyboard documentation](https://capacitorjs.com/docs/apis/keyboard). No JavaScript focus or value bypass was added to the native test.
+
+The Android emulator still requested its original 6 GiB partition after the smaller AVD setting. The next workflow removes only the unused preinstalled .NET SDK from its disposable Ubuntu runner. It leaves Joshua's installed tools unchanged. The instrumentation phases have not run yet.
+
+### Screen and hosting checkpoint, about 4:53 a.m.
+
+The production build and formatting check pass. All 114 unit tests in 15 files and all 6 shell/native-configuration checks pass. The full local Chrome run passed 32 flows in 52.7 seconds. The added onboarding flow starts empty at 390 by 844 pixels, checks that Import, manual entry, and targets fit above navigation, then saves a plan and transaction and checks them after reload.
+
+Four hosting checks inspect actual HTML, worker, and WASM responses. They reject same-origin framing. A test-only probe in the actual worker response permits local fetch and WASM compilation while blocking a synthetic remote fetch before it reaches the network intercept. The platform owner ran these four checks and real PDF import in Chromium and WebKit. Public static hosting and native worker confinement remain separate gates.
+
+Remote run `41637649406` passed its 27-flow web suite in both engines. Android now starts its emulator, creates a budget, and saves a manual transaction. Phase 1 then failed because no native share chooser was observed within 30 seconds. The current log does not establish its cause. The next test captures the live error before Activity cleanup and separates sharing from restart and PDF phases.
+
+The same run compiled iOS with Keyboard 8.0.6, but its manual simulator boot step timed out before the test. No keyboard runtime result comes from this run. The next workflow keeps the software-keyboard setting and lets `xcodebuild test` manage simulator startup, with parallel testing disabled.

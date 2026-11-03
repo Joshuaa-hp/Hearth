@@ -109,10 +109,10 @@ First resolve the device and active-storage security answers in [QUESTIONS.md](Q
 Otherwise, deliver a small repeat-import increment:
 
 1. Let the user choose a saved account nickname and type together. Start with no invented account. A card nickname must not return with Checking / savings selected. Keep old transaction types unchanged.
-2. Make the empty Month screen shorter. Show one main Import action, one manual-entry action, and one plan action. Hide zero-value summary cards and duplicate empty panels until they add information.
-3. Make phone review show a useful row sooner. Keep required warnings visible. Place routine file detail and repeated instructions in disclosures. Keep description, amount, date, category, and flagged status easy to scan. Put less-used edits behind Edit details.
-4. Move Remove from month into a row action. Keep target and actual values together. Preserve the current explicit month-only behavior.
-5. Walk through one synthetic month on the chosen phone and tablet, then a private household file only with the owner's direction. Check import, one correction, plan, monthly PDF, backup, and restore.
+2. If the morning review identifies plan-editing clutter, move Remove from month into a row action. Keep target and actual values together. Preserve the current explicit month-only behavior.
+3. Walk through one synthetic month on the chosen phone and tablet, then a private household file only with the owner's direction. Check import, one correction, plan, monthly PDF, backup, and restore.
+
+The shorter empty Month and compact routine review are delivered. An empty month now has one Import action and one panel for manual entry, targets, and the monthly report. Review puts routine file detail in a disclosure. It keeps all parser warnings open, the filter and Select all visible, and the selected count visible. Plan removal was not changed in this increment. See [UX-REVIEW.md](UX-REVIEW.md) for measured results and limits.
 
 Do not add sync, bank connections, AI, or wider planning features to this increment. A local account list does not require credentials or a bank connection. Prefer a stable account ID for later metadata while preserving the legacy account nickname on migrated transactions.
 

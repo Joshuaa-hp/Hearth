@@ -57,6 +57,18 @@ The worker serves only same-origin GET requests for those files. It does not add
 
 Native bundles contain their own web files. They skip service-worker registration. They do not load a development server or remote app URL.
 
+## HTTP response policy
+
+The Vite development and preview servers send security headers. `Content-Security-Policy` includes `frame-ancestors 'none'`. `X-Frame-Options: DENY` also blocks framing. These are HTTP response headers. An HTML meta policy cannot enforce `frame-ancestors`. The servers also send `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. The app does not use camera, microphone, or location APIs, so `Permissions-Policy` disables those capabilities. [Vite server headers](https://vite.dev/config/server-options#server-headers), [preview headers](https://vite.dev/config/preview-options#preview-headers).
+
+The response policy permits only same-origin scripts, connections, fonts, and PDF support files. Existing local blob and image sources stay permitted. The PDF worker gets this policy on its own `.mjs` response. A worker does not inherit the document meta policy. PDF.js uses local WebAssembly decoders, so the response policy permits `wasm-unsafe-eval`. It does not permit JavaScript `unsafe-eval`. The document meta policy stays in place and combines with the response policy. Only the development server adds the current inline refresh script and loopback development WebSocket exceptions. [Worker policy](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers#content_security_policy), [WebAssembly policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src#unsafe_webassembly_execution).
+
+The build includes a small `hosting-policy` asset. Its content changes the offline shell version when the response policy changes. Close old tabs after an update so the new shell can activate and replace old cached responses. The asset records the required headers. It does not configure a web server.
+
+A static public host must set equivalent HTTP headers on HTML, JavaScript worker, and support-file responses. It must serve `.mjs` as JavaScript and `.wasm` as `application/wasm`. Use a dedicated, stable origin. Other applications on the same origin share its storage and script authority. Built files alone cannot enforce response headers or prevent framing. No public host was deployed in this work.
+
+Vite headers do not configure the native Capacitor resource server. Native worker-response CSP enforcement is a separate release gap. Android's removed INTERNET permission is a separate defense. It does not prove iOS worker confinement. Native worker policy needs its own source and device checks before a release claim.
+
 ## Imports and reports
 
 CSV and PDF parsing run on the device. A parsed result is a draft. It does not save records. The user must review transaction types, categories, possible duplicates, and selected rows before commit.
@@ -159,6 +171,10 @@ Phase 1 creates a budget and a synthetic transaction. It also requests a passwor
 This phase does not test the Android document picker. Its fixture is one unencrypted page with a standard Western font. It does not test scans, OCR, image decoding, CJK character maps, arbitrary layouts, power loss, or a second full process restart after PDF save. The fixture and probe passed a separate desktop Chrome check. Native Android execution must be recorded separately.
 
 The official App plugin forwards native Android Back presses to the UI. The UI decides whether to close a dialog, confirm unsaved changes, return to Month, or exit. Browser and iOS hosts keep their normal navigation behavior.
+
+The official Keyboard plugin is pinned to 8.0.6. Its iOS `resize: 'native'` mode resizes the whole WebView when the keyboard opens. Startup restores the accessory bar with the official `setAccessoryBarVisible` API. This keeps keyboard dismissal and field navigation controls. A setup failure stops startup through the visible error boundary. The web keyboard fallback stays available. [Keyboard API](https://capacitorjs.com/docs/apis/keyboard).
+
+Android keeps Capacitor 8.6's built-in SystemBars inset handling. It does not enable the Keyboard plugin's `resizeOnFullScreen` workaround. The pinned SystemBars source warns against that combination. Native tests must check entry, Save, keyboard dismissal, rotation, and background/resume. A source configuration or web test does not prove those native behaviors.
 
 Prettier is a pinned development tool. `npm run format` formats maintained web source. Coordinate that command with other source edits. `npm run format:check` only checks formatting.
 
