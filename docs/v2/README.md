@@ -2,7 +2,7 @@
 
 Hearth is a local budget app for a monthly review. It imports selected files, helps you check transactions, and compares spending with your plan. The new app uses React and TypeScript. It has no Python service, bank connection, AI service, analytics, or automatic device sync.
 
-The web version has passed the recorded browser tests. Android debug and unsigned iOS simulator builds also pass. Native use is still under test. See [VERIFICATION.md](VERIFICATION.md) for the exact checks and limits. A build does not prove that an app works on a device.
+The web version has passed the recorded browser tests. Android debug and unsigned iOS simulator builds pass. Native CI also passes the recorded save, restart, import, and backup checks for its tested scenarios. Physical devices and public release remain separate checks. See [VERIFICATION.md](VERIFICATION.md) for exact coverage and limits.
 
 ## Open the new app on this computer
 

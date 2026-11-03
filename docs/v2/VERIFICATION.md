@@ -200,3 +200,23 @@ The iOS XCTest passes in 133.9 seconds. It saves and reopens the transaction, pr
 Android's first two phases pass. Phase 3 parses the PDF and passes the local module-worker assertion. Phase 4 records 58 trusted password input events, completed key derivation and encryption, completed file writes, and an open native chooser. Both then fail after their Back injection. The Android log records `Dropped event because it is stale.` for both down/up pairs. The test helper is corrected to use current timestamps, a shared downTime, a virtual keyboard source, and checked synchronous event delivery. No product code changed.
 
 The next workflow also bounds each Android instrumentation phase to 180 seconds. It captures a live screen and log on process failure before stopping only the dedicated synthetic test packages. This prevents an unbounded framework wait from hiding all later phases. The workflow YAML and embedded Python container-check syntax pass local parsing. Native execution remains the next check.
+
+### Android execution at checkpoint `4c5c947`
+
+Run `41666041473` passes its web and Android jobs. The iOS job remains active at this entry. The web job again passes the production build, formatting, 114 unit tests, 6 shell/native-configuration checks, and all 32 user flows in each browser engine.
+
+Android job `126021502459` passes all four runtime phases on its API 36 emulator. Manual save takes 31.3 seconds. Process restart takes 12.4 seconds. The local PDF worker, real Back review guard, saved-row check, and Activity reopen take 36.8 seconds. The encrypted-backup chooser and cancellation policy check take 33.3 seconds. Each reports `OK (1 test)`. The app and instrumentation APK compile, the packaged app has no Internet permission, and the dedicated emulator stops successfully.
+
+The cancellation test accepts either confirmed cancellation with no retained export folder, or an explicitly unconfirmed result with one bounded private cache copy and its expiry marker. It rejects a false backup timestamp. This result does not prove that an external receiver read a file, that a native file picker works, or that delayed cleanup ran after app suspension. Those remain separate release checks. The PDF test supplies a synthetic File through test instrumentation; parsing and worker execution use the actual app path.
+
+The first iOS job for this checkpoint timed out after 15 minutes before any XCTest started. It completed compilation, then stopped producing output after preparing the test runner. Its artifact lists the selected simulator as Booted. It has no completed test result bundle. This is a CI launch timeout, not a new failed app assertion. Root requested only that failed job again. Web and Android results remain successful. The retry uses the same commit and workflow; no app code or test expectation changed.
+
+### Final foundation verification, about 8:02 a.m.
+
+Run `41666041473` is complete and successful for `4c5c9472e2690b2db6b980afb5eb47896712ff8c`. The web, Android, and iOS jobs all pass. The retry retained the successful web and Android results and ran the iOS job again with unchanged code.
+
+iOS retry job `126031949331` passes its XCTest in 131.2 seconds. It verifies native manual save, process restart, encrypted backup presentation, actual share cancellation, a re-enabled backup form, and no false backup reminder update. The separate cache check identifies the existing Hearth app container on the selected simulator. Its export cache exists and has no child file or folder. The check does not relaunch the app or invoke cleanup. Its log reports: `The canceled native export left no temporary file or export folder.`
+
+The final counts remain 114 unit tests, 6 shell/native-configuration checks, 32 user flows in each browser engine, four Android runtime phases, and one iOS runtime flow plus its export-cache check. Native compilation and the packaged Android permission check also pass. Test data is synthetic. The tracked v1 app, tests, launcher, and requirements have no changes from main. The tracked-path check still finds no household statement, workbook, database, seed, environment file, or signing key.
+
+This completes the planned implementation foundation and its reviewed handoff. It does not certify a public release. Physical devices, minimum OS versions, real native file pickers and share receivers, screen readers, broader failure and upgrade cases, measured mobile capacity, active-storage protection decisions, signing, and store/privacy preparation remain the documented release gates. The CI launch timeout is retained in this record; the successful retry does not erase it.

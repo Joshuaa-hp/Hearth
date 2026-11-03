@@ -4,7 +4,7 @@ Date: November 3, 2026. Time zone: America/Los_Angeles.
 
 ## Current checkpoint
 
-Updated after the morning review. The latest tested checkpoint is `9117a75` on `codex/hearth-v2`. Its completed CI run is `41663367323`. Test and workflow corrections await another run.
+Foundation verification finished on November 3 at about 8:02 a.m. The tested code and test checkpoint is `4c5c947` on `codex/hearth-v2`. Run `41666041473` is complete and successful. Its web, Android, and iOS jobs all pass. The iOS job required one retry after a launch timeout before any app test started. Later changes only update these handoff records.
 
 - Repository: [Joshuaa-hp/Hearth](https://github.com/Joshuaa-hp/Hearth). The rename was verified. The repository is private.
 - Draft pull request: [Hearth v2 foundation](https://github.com/Joshuaa-hp/Hearth/pull/1).
@@ -20,7 +20,7 @@ Card payments remain transfers. Purchases count once. Refunds reduce spending. R
 
 Browser data uses IndexedDB. Native data uses SQLite. Password-protected backups are encrypted. Active databases are not encrypted by Hearth. A failed save can be exported as a separate unsaved recovery file. Restore validates and previews its complete replacement scope.
 
-The production web build and formatting check pass. Remote run `41663367323` passed all 114 unit tests, 6 shell/native-configuration checks, and all 32 user flows in each of Chromium and WebKit. Test data is synthetic. Tests use port 4174 and a separate browser context.
+The production web build and formatting check pass. Remote run `41666041473` passed all 114 unit tests, 6 shell/native-configuration checks, and all 32 user flows in each of Chromium and WebKit. Test data is synthetic. Tests use port 4174 and a separate browser context.
 
 The Windows launchers passed start, reuse, stop, and process-identity checks. **Start Hearth.cmd** opens v2 at `http://127.0.0.1:4173/`. **Stop Hearth.cmd** stops its local preview server. The stable address matters because browser data belongs to the exact origin. **Start Budget.cmd** still opens v1 on port 8765.
 
@@ -30,9 +30,9 @@ See [VERIFICATION.md](VERIFICATION.md) for commands, results, and limits. The fi
 
 Both Android and iOS app builds pass in CI. Android's instrumentation APK also compiles. The packaged Android permission check finds no Internet permission. These results do not prove native use or a public release.
 
-The iOS 26 simulator test passes. It creates a budget, saves a manual transaction, verifies it after process restart, creates an encrypted backup, opens the share sheet, cancels it, and checks that the backup reminder remains unchanged. The extra CI cache check failed because Xcode had shut down the simulator. The corrected check will inspect its existing data container without relaunching Hearth. Temporary-file removal still needs that passing result.
+The iOS 26 simulator test passes at `4c5c947`. It creates a budget, saves a manual transaction, verifies it after process restart, creates an encrypted backup, opens the share sheet, cancels it, and checks that the backup reminder remains unchanged. The separate host check verifies an existing empty export cache without relaunching Hearth. The retry used the same code and test expectations after the first attempt timed out before any XCTest started.
 
-Android's manual-save and process-restart phases pass. Real taps and key events now preserve the controlled account and password fields. The PDF phase parses the synthetic statement with its local worker. The backup phase completes encryption, writes the file, and opens the native chooser. Both phases then fail when the test sends Back. Android's log explicitly reports stale input events. A shared helper now uses current timestamps and verifies event acceptance. Saving the parsed row, Back review protection, share cancellation, and cache retention await the corrected run.
+All four Android phases pass at `4c5c947`. They verify manual save, process restart, local PDF worker parsing, Back protection during review, the final import save, Activity reopen, encrypted share presentation, and cancellation without a false backup timestamp. The cancellation check enforces either confirmed removal or the documented bounded cache policy for an unconfirmed result. Real file picking, external receiver reads, delayed cleanup after suspension, and physical devices remain separate release checks.
 
 Android tests are prepared for manual save, process restart, encrypted-share cancellation, local PDF worker import, and native Back during review. The PDF fixture is generated in test code. That test bypasses the OS document picker. Actual file-picker and receiver behavior remain separate checks.
 
@@ -49,7 +49,7 @@ All delegated agents use GPT-6.1 Sol with extra-high reasoning.
 | Platform | Native keyboard support, test gesture bounds, build configuration, web response policy |
 | Root | Integration tests, CI workflow, Git, current state, verification record |
 
-Keep changes within these areas. Native failures take priority over new features. Do not push an unfinished agent edit. Do not cancel a useful native run with an early follow-up push.
+The foundation work is complete within the evidence recorded in [FOUNDATION-AUDIT.md](FOUNDATION-AUDIT.md). Agent source work is held. No native run remains active. Keep future changes within assigned areas and review them before a push.
 
 The security review found two web hosting requirements: a dedicated stable origin and HTTP response policies for documents and worker assets. Local development and preview headers now pass actual iframe and worker checks in Chromium and WebKit. Public static hosting still needs its own configuration and verification. Native worker network confinement is not yet proved. See [SECURITY-REVIEW.md](SECURITY-REVIEW.md).
 

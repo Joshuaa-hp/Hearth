@@ -1,11 +1,11 @@
 # Questions for the first review
 
-No answer is required before the 2026-11-03 07:00 America/Los_Angeles review. Continue with the assumptions below. These questions do not authorize publication or changes to private financial files.
+The morning report delivered these four questions after 7:00 a.m. America/Los_Angeles on November 3. No answers are recorded yet. Continue with the assumptions below until Joshua answers. These questions do not authorize publication or changes to private financial files.
 
 | Priority | Question | Safe working assumption |
 | --- | --- | --- |
 | 1 | Should two people edit one budget on separate devices? | Each device has its own budget. Transfer a backup by hand. No automatic sync or merge. |
-| 1 | Which phone and tablet should receive the first private device test? | Unsigned Android and iOS CI compilation has passed. Choose physical devices for UI, storage, import, and backup tests. Record each untested device explicitly. |
+| 1 | Which phone and tablet should receive the first private device test? | Android debug and unsigned iOS simulator builds pass, along with the recorded native CI flows. Choose physical devices for UI, storage, import, and backup tests. Record each untested device explicitly. |
 | 1 | Must a later release require an app unlock and encrypted active storage? | The current active database is not encrypted by Hearth. Use OS device protection and password-protected backups for the private prototype. Do not claim that this is the final security design. |
 | 2 | Should the first import support only Chase or also mapped CSV? | Support known tested columns. Reject unsupported layouts with a clear error. Do not guess silently. |
 
