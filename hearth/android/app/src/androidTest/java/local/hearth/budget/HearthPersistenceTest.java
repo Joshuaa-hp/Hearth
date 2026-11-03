@@ -22,6 +22,7 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.util.Base64;
 import android.view.KeyEvent;
+import android.view.KeyCharacterMap;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -86,8 +87,7 @@ public class HearthPersistenceTest {
             click("//form//button[normalize-space(.)='Export backup' and not(@disabled)]");
             waitForNativeShare();
             Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-            instrumentation.getUiAutomation().injectInputEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK), true);
-            instrumentation.getUiAutomation().injectInputEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK), true);
+            sendNativeBack();
             waitFor("//form//button[normalize-space(.)='Export backup' and not(@disabled)]");
             File cache = new File(instrumentation.getTargetContext().getCacheDir(), "hearth-exports");
             File[] directories = cache.listFiles(File::isDirectory);
@@ -343,8 +343,18 @@ public class HearthPersistenceTest {
 
     private static void sendNativeBack() {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-        instrumentation.getUiAutomation().injectInputEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK), true);
-        instrumentation.getUiAutomation().injectInputEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK), true);
+        // UiAutomation does not repair the zero timestamps from the short
+        // KeyEvent constructor. Android drops those events as stale.
+        long downTime = SystemClock.uptimeMillis();
+        KeyEvent down = new KeyEvent(downTime, downTime, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK,
+            0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_KEYBOARD);
+        assertTrue("Android must accept the current native Back down event",
+            instrumentation.getUiAutomation().injectInputEvent(down, true));
+        KeyEvent up = new KeyEvent(downTime, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK,
+            0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_KEYBOARD);
+        assertTrue("Android must accept the current native Back up event",
+            instrumentation.getUiAutomation().injectInputEvent(up, true));
+        Log.i("HearthNativeSmoke", "Native Back down/up accepted with current uptime and keyboard source.");
     }
 
     private static byte[] syntheticPdf() {

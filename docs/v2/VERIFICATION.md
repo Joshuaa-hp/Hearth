@@ -190,3 +190,13 @@ The iOS screenshot `41E349AF-5AB9-498E-8924-66FE46FC4E4C.png` shows the generate
 Android's live phase-4 DOM capture shows a submitted form, zero-length password controls, the 12-character validation error, no crypto probe events, and no temporary export folder. A separate synthetic browser probe reproduced this sequence by assigning DOM input values without updating React's controlled state. HTML validity passed before submission; React then restored empty values and the encryption helper rejected the empty password. Native input events are the next verification step. Password validation and encryption code remain unchanged.
 
 The repository metadata still reports private visibility. PR #1 is open and draft, with main at `7ceee09fa7160c2a7e1a41f56395a71a6319f908`. The tracked v1 app and tests have no diff from main. A tracked-path scan found no household CSV, PDF, workbook, database, seed, environment file, or signing key.
+
+### Native input checkpoint `9117a75`
+
+Run `41663367323` is complete. Its web job passes all 114 unit tests, 6 shell/native-configuration checks, and 32 user flows in each browser engine. Both native projects compile.
+
+The iOS XCTest passes in 133.9 seconds. It saves and reopens the transaction, presents the encrypted file, cancels the actual native share popover, re-enables the backup form, and preserves the not-yet-backed-up reminder. The following host cache check fails with `Unable to lookup in current state: Shutdown`. The device listing confirms that Xcode shut down the selected simulator. The workflow correction reads the existing app container through simulator metadata without relaunching Hearth. It must verify an existing empty export cache; an absent or nonempty cache fails.
+
+Android's first two phases pass. Phase 3 parses the PDF and passes the local module-worker assertion. Phase 4 records 58 trusted password input events, completed key derivation and encryption, completed file writes, and an open native chooser. Both then fail after their Back injection. The Android log records `Dropped event because it is stale.` for both down/up pairs. The test helper is corrected to use current timestamps, a shared downTime, a virtual keyboard source, and checked synchronous event delivery. No product code changed.
+
+The next workflow also bounds each Android instrumentation phase to 180 seconds. It captures a live screen and log on process failure before stopping only the dedicated synthetic test packages. This prevents an unbounded framework wait from hiding all later phases. The workflow YAML and embedded Python container-check syntax pass local parsing. Native execution remains the next check.
