@@ -28,8 +28,16 @@ export interface Transaction {
   reviewed?: boolean;
 }
 
-export interface MerchantRule { match: string; category: string }
-export interface ImportRecord { hash: string; name: string; importedAt?: string; parserVersion?: string }
+export interface MerchantRule {
+  match: string;
+  category: string;
+}
+export interface ImportRecord {
+  hash: string;
+  name: string;
+  importedAt?: string;
+  parserVersion?: string;
+}
 
 export interface BudgetState {
   categories: Category[];
@@ -48,7 +56,10 @@ export interface BudgetSnapshot {
   state: BudgetState;
 }
 
-export interface HistoryEntry { revision: number; savedAt: string }
+export interface HistoryEntry {
+  revision: number;
+  savedAt: string;
+}
 
 export interface MonthSummary {
   income: number;

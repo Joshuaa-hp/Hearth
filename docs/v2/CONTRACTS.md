@@ -73,6 +73,12 @@ interface BudgetRepository {
 
 `null` permits creation only when no budget exists. Recovery creates a new revision. It does not move the revision counter backwards. The repository keeps the last 20 snapshots. The UI must show success only after the storage transaction completes.
 
+`createRepository()` chooses IndexedDB on the web and SQLite on iOS or Android. A native storage failure must not select IndexedDB as a fallback. `storageEnvironment()` returns `{ native, platform, kind, appEncrypted: false }`. The UI uses it for accurate storage text. Tests can inject a `SqliteDriver` through `RepositoryOptions.sqliteDriverFactory`.
+
+The native SQLite storage schema is 1. It is distinct from the portable domain schema 2. Native storage uses bounded text parts for snapshots. Its migration can copy the current snapshot from an old v2 WebView store only when SQLite is empty. The source remains intact. Unknown or unreadable source data must not become an empty native budget.
+
+Both backends reject an absent active record when recovery records remain. They must not restart revisions or replace recovery data in that inconsistent state. History listing reads revision and time metadata only. Recovery validates the complete selected payload.
+
 ## Domain API
 
 These exports are available from `hearth/src/domain/index.ts`:
@@ -94,7 +100,11 @@ These exports are available from `hearth/src/domain/index.ts`:
 
 Source fingerprints use the v1 signature and a per-signature occurrence count. The signature contains account nickname, date, cents, kind, and normalized description. Normalization uses Python-compatible Unicode case folding and whitespace rules. A changed inferred kind or a nearby posting date causes a possible-match warning. It does not cause automatic deletion. Account nicknames must stay consistent across imports.
 
-`ConflictError` means the expected revision is stale. `ValidationError` means the input cannot be accepted. `StorageError` means storage failed. A failed write leaves the previous budget and history unchanged. Unknown backup fields are rejected. Known v1 preview metadata is accepted and removed during migration. Existing duplicate fingerprint counts can enter through explicit restore. A normal save cannot increase those counts.
+`ConflictError` means the expected revision is stale. `ValidationError` means the input cannot be accepted. `StorageError` means storage failed. Validation failures and rolled-back writes leave the previous budget and history unchanged. Unknown backup fields are rejected. Known v1 preview metadata is accepted and removed during migration. Existing duplicate fingerprint counts can enter through explicit restore. A normal save cannot increase those counts.
+
+For native storage, a failed rollback stops all later operations in that repository. A native commit response can be lost after the database commits. The UI must require a reload before a retry in that uncertain case. The app must not repeat the mutation automatically.
+
+The validated state limit is 64 MiB minus 1 KiB of metadata reserve. The recovery plaintext limit is 64 MiB. Encrypted ciphertext can be 16 bytes larger because it includes the authentication tag. The decoder keeps separate bounds for plaintext, ciphertext, salt, and nonce.
 
 ## Import and export boundary
 

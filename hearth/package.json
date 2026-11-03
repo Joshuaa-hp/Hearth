@@ -18,6 +18,8 @@
     "check:native": "node --test scripts/native-config.test.mjs",
     "check:launcher": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/launcher.test.ps1",
     "icons": "node scripts/generate-icons.mjs",
+    "format": "prettier --write src scripts e2e *.ts *.json index.html",
+    "format:check": "prettier --check src scripts e2e *.ts *.json index.html",
     "cap:sync": "cap sync",
     "cap:add:android": "cap add android",
     "cap:add:ios": "cap add ios",
@@ -27,6 +29,7 @@
   "dependencies": {
     "@capacitor-community/sqlite": "8.1.1",
     "@capacitor/android": "8.6.0",
+    "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.6.0",
     "@capacitor/filesystem": "8.1.5",
     "@capacitor/ios": "8.6.0",
@@ -44,6 +47,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.2.1",
     "fake-indexeddb": "6.2.7",
+    "prettier": "3.9.10",
     "typescript": "7.0.2",
     "vite": "8.3.5",
     "vitest": "5.1.0"

@@ -8,4 +8,7 @@ for (const folder of ['cmaps', 'standard_fonts', 'wasm']) {
   await mkdir(target, { recursive: true });
   await cp(join(root, 'node_modules', 'pdfjs-dist', folder), target, { recursive: true });
 }
-await cp(join(root, 'node_modules', 'pdfjs-dist', 'LICENSE'), join(root, 'public', 'pdfjs', 'LICENSE'));
+await cp(
+  join(root, 'node_modules', 'pdfjs-dist', 'LICENSE'),
+  join(root, 'public', 'pdfjs', 'LICENSE'),
+);

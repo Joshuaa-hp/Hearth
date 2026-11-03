@@ -44,7 +44,7 @@ Use stable IDs and source occurrence fingerprints. Retain legacy fingerprints un
 
 ## Persistence and recovery
 
-Use IndexedDB for local state and revision history. Commit the new snapshot and its history in one storage transaction. Check the expected revision inside that transaction. Use a cross-tab notification only to request a reload. It is not a substitute for the revision check.
+Use IndexedDB for browser state and revision history. Use native SQLite for iOS and Android. Commit the new snapshot and its history in one storage transaction. Check the expected revision inside that transaction. Use a cross-tab notification only to request a reload. It is not a substitute for the revision check.
 
 Keep the last 20 snapshots for local recovery. A restore or recovery creates a new revision. Validate an entire backup before replacing active data. Reject a future schema version. Do not import private v1 files automatically. The user selects a v1 JSON backup for an explicit migration.
 
@@ -52,7 +52,7 @@ Reject unknown backup fields rather than discard data from a newer feature. Acce
 
 Browser storage belongs to one origin. An origin includes the scheme, host, and port. Use one stable local URL. A different development or preview port has a separate budget store. The old Python database remains separate until the user restores a selected JSON backup.
 
-Browser storage can be removed by the user or by the browser. Request persistent storage where available. A recovery file is still necessary. Native WebView storage also needs device testing before a release durability claim. [MDN Storage API](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API)
+Browser storage can be removed by the user or by the browser. Request persistent storage where available. A recovery file is still necessary. Capacitor documents that iOS can reclaim IndexedDB in a WebView. Native Hearth therefore uses SQLite instead of WebView storage. [MDN Storage API](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API), [Capacitor storage guidance](https://capacitorjs.com/docs/guides/storage)
 
 Support encrypted recovery files through Web Crypto. Use a random salt, a unique AES-GCM nonce, and a passphrase-derived key. Authenticate the envelope parameters. Never store a passphrase. A forgotten passphrase cannot be recovered. Local browser storage is not encrypted by this backup feature. The UI must describe this limit accurately.
 
@@ -70,7 +70,7 @@ Parsing returns an editable preview. It does not save rows. Commit only selected
 
 The UI calls pure domain functions and an asynchronous repository. Domain functions do not access browser storage. The parser does not persist files. Reports read a validated snapshot. These boundaries permit a later native SQLite or encrypted vault adapter without changing financial rules.
 
-The initial web build is useful without a backend. A second device has its own local budget. There is no automatic sync. App-store delivery, secure native key storage, native share-sheet behavior, and device restore checks remain release work.
+The initial web build is useful without a backend. A second device has its own local budget. There is no automatic sync. Native source includes SQLite and local file sharing. App-store delivery, native storage durability, share-sheet behavior, and device restore checks still need native build and device evidence.
 
 ## Action items
 
@@ -84,3 +84,54 @@ The initial web build is useful without a backend. A second device has its own l
 ## Core verification
 
 At 02:38 local time, 34 domain and storage tests passed. The full TypeScript check passed. Tests use synthetic records and an isolated IndexedDB implementation. They cover atomic concurrent saves, stale restore, quota rollback, 20-save retention, recovery, unknown fields, integer totals, legacy whitespace and occurrence fingerprints, partial-file imports, unread-row rejection, and encrypted backup tamper detection. Native device durability remains untested.
+
+# ADR-002: Durable native SQLite storage
+
+**Status:** Accepted and implemented. Device validation is pending.
+
+**Date:** 2026-11-03
+
+**Deciders:** Hearth implementation team under the authorized local app scope.
+
+## Context
+
+Native financial records must not depend on WebView storage eviction rules. Browser IndexedDB remains suitable for the web build with clear backup limits. The public repository interface must stay the same on all platforms.
+
+## Decision
+
+Use `@capacitor-community/sqlite` 8.1.1 on native platforms. Its package metadata requires Capacitor 8 or later. The maintained community plugin provides native database connections and explicit transactions. Keep IndexedDB on the web. Do not use the plugin's browser SQLite emulation. Do not fall back to IndexedDB when native storage fails. [Plugin source and maintenance record](https://github.com/capacitor-community/sqlite), [Plugin API](https://github.com/capacitor-community/sqlite/blob/master/docs/API.md)
+
+Open a read-write, unencrypted native database. Use the app's private `Library/CapacitorDatabase` directory on iOS. The platform source excludes Android cloud and device backups. It also marks the iOS app data directories as excluded from OS backup. A failed iOS exclusion stops the budget screen. Device tests must verify this behavior.
+
+Active storage is not encrypted by Hearth. SQLCipher is a dependency of the native plugin even with an unencrypted connection. Review its store encryption declarations before submission. This decision does not add signing or store publication authority.
+
+## Transaction and record format
+
+`hearth_meta` records storage schema 1. `hearth_budget` records the active revision and save time. `hearth_history` records up to 20 prior revisions. `hearth_payloads` stores the validated state as ordered text parts. Each part contains at most 65,536 UTF-16 code units. The split preserves Unicode pairs. Reads verify part count, order, and total length before parsing the state.
+
+Parts avoid a single large Android cursor row. The full state limit reserves 1 KiB below the 64 MiB recovery plaintext limit. This leaves space for snapshot metadata. The recovery decoder separately permits the 16-byte AES-GCM authentication tag.
+
+Each mutation starts an explicit native transaction. It reads and checks the current revision, preserves the prior revision, writes all new parts, updates the active record, and removes excess history and unused parts. It commits once. SQL values use bound parameters. Native `execute` and `run` calls use `transaction:false` inside that explicit transaction. `PRAGMA synchronous = FULL` requests durable commit behavior. The row-returning `busy_timeout` setting uses `query`, because Android `execSQL` cannot return data. [Android SQLite API](https://developer.android.com/reference/android/database/sqlite/SQLiteDatabase#execSQL(java.lang.String))
+
+A shared queue keeps bridge transactions for the same database in order. The SQL update also checks the previous revision. Statement and commit failures attempt rollback. A rollback failure or a failed commit acknowledgment makes the repository unusable until the app reopens. A lost native commit response can leave the caller uncertain about the result, even when rollback reports success. Reload and inspect the revision before any retry. Do not retry a financial mutation automatically.
+
+## Migration and rollback
+
+V1 migration still uses an explicit JSON backup. The old Python database is never opened by v2 code.
+
+When the native SQLite budget is empty, the app checks for an old v2 WebView database. A confirmed absent source does not block fresh native startup. The probe does not create a source database. A readable source snapshot is validated and copied inside a native transaction. Its revision is preserved. Its source records and source history stay intact. Prior WebView history is not copied. Future native saves create SQLite history.
+
+An unreadable possible source stops migration. A failed copy leaves SQLite without an active budget and keeps the source intact. An existing native budget always takes precedence. The app never replaces it with WebView data. Unknown domain or storage schema versions are rejected without reset.
+
+## Trade-offs
+
+| Choice | Effect |
+| --- | --- |
+| Native SQLite | Removes WebView eviction as the native storage mechanism. Adds a native dependency and device test work. |
+| Ordered snapshot parts | Keeps the shared data model simple and bounds each cursor row. Uses more bridge calls for large budgets. |
+| 20 prior full snapshots | Supports simple recovery. Can use about 21 times the active state size, plus SQLite journal and free-page overhead. |
+| Plain active database | Keeps key loss and unlock flows out of this version. Requires clear device-access limits. |
+
+SQLite can reuse pages after history removal. Its file need not shrink immediately. A quota or disk failure must preserve the last committed budget. Large-data memory, background interruption, upgrade, and restore tests remain native release gates.
+
+At 03:05 local time, all 92 source tests and both offline-shell checks passed. The full TypeScript check passed. The source suite includes real SQLite transaction tests, mocked native bridge checks, legacy-source detection, failed migration rollback, and the encrypted recovery size boundary. Native compiler and device results remain separate evidence.

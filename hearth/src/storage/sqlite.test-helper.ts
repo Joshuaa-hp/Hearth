@@ -30,49 +30,96 @@ for await (const line of lines) {
 `;
 
 export function sqliteTestDriver(path = ':memory:') {
-  const processHandle = spawn(process.execPath, ['--experimental-sqlite', '--input-type=module', '-e', worker, path], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
-  const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+  const processHandle = spawn(
+    process.execPath,
+    ['--experimental-sqlite', '--input-type=module', '-e', worker, path],
+    { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] },
+  );
+  const pending = new Map<
+    number,
+    { resolve: (value: unknown) => void; reject: (error: Error) => void }
+  >();
   const output = createInterface({ input: processHandle.stdout });
-  let nextId = 0, ended = false;
+  let nextId = 0,
+    ended = false;
   let errors = '';
-  processHandle.stderr.on('data', chunk => { errors += String(chunk); });
-  output.on('line', line => {
-    const response = JSON.parse(line), request = pending.get(response.id);
+  processHandle.stderr.on('data', (chunk) => {
+    errors += String(chunk);
+  });
+  output.on('line', (line) => {
+    const response = JSON.parse(line),
+      request = pending.get(response.id);
     if (!request) return;
     pending.delete(response.id);
-    if (response.error) request.reject(new Error(response.error)); else request.resolve(response.result);
+    if (response.error) request.reject(new Error(response.error));
+    else request.resolve(response.result);
   });
-  const stopPending = (error: Error) => { for (const request of pending.values()) request.reject(error); pending.clear(); };
+  const stopPending = (error: Error) => {
+    for (const request of pending.values()) request.reject(error);
+    pending.clear();
+  };
   processHandle.on('error', stopPending);
-  processHandle.on('exit', code => { ended = true; if (pending.size) stopPending(new Error(`SQLite test process stopped (${code}). ${errors}`)); });
+  processHandle.on('exit', (code) => {
+    ended = true;
+    if (pending.size) stopPending(new Error(`SQLite test process stopped (${code}). ${errors}`));
+  });
   async function request<T>(method: string, statement?: string, values?: SqlValue[]): Promise<T> {
     if (ended) throw new Error('The SQLite test process is closed.');
     const id = ++nextId;
-    const result = new Promise<T>((resolve, reject) => pending.set(id, { resolve: value => resolve(value as T), reject }));
+    const result = new Promise<T>((resolve, reject) =>
+      pending.set(id, { resolve: (value) => resolve(value as T), reject }),
+    );
     processHandle.stdin.write(`${JSON.stringify({ id, method, statement, values })}\n`);
     return result;
   }
-  let failStatement: RegExp | undefined, failCommit = false;
+  let failStatement: RegExp | undefined,
+    failCommit = false,
+    failAfterCommit = false;
   const driver: SqliteDriver = {
-    execute: statement => request('execute', statement),
+    execute: (statement) => request('execute', statement),
     query: (statement, values) => request('query', statement, values),
     async run(statement, values) {
-      if (failStatement?.test(statement)) { failStatement = undefined; throw new Error('Synthetic SQLite write failure'); }
+      if (failStatement?.test(statement)) {
+        failStatement = undefined;
+        throw new Error('Synthetic SQLite write failure');
+      }
       return request('run', statement, values);
     },
     begin: () => request('begin'),
-    async commit() { if (failCommit) { failCommit = false; throw new Error('Synthetic commit failure'); } await request('commit'); },
+    async commit() {
+      if (failCommit) {
+        failCommit = false;
+        throw new Error('Synthetic commit failure');
+      }
+      await request('commit');
+      if (failAfterCommit) {
+        failAfterCommit = false;
+        throw new Error('Synthetic lost commit response');
+      }
+    },
     rollback: () => request('rollback'),
     // The test owns process lifetime. Repositories can share this driver.
     close: async () => {},
   };
   return {
     driver,
-    failNextStatement(pattern: RegExp) { failStatement = pattern; },
-    failNextCommit() { failCommit = true; },
+    failNextStatement(pattern: RegExp) {
+      failStatement = pattern;
+    },
+    failNextCommit() {
+      failCommit = true;
+    },
+    failAfterNextCommit() {
+      failAfterCommit = true;
+    },
     async stop() {
       if (ended) return;
-      try { await request('close'); } finally { processHandle.stdin.end(); output.close(); }
+      try {
+        await request('close');
+      } finally {
+        processHandle.stdin.end();
+        output.close();
+      }
     },
   };
 }

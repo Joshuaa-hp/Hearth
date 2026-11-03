@@ -1,6 +1,11 @@
 import { defineConfig } from '@playwright/test';
 
-const browser = process.env.HEARTH_TEST_BROWSER === 'webkit' ? 'webkit' : process.env.HEARTH_TEST_BROWSER === 'firefox' ? 'firefox' : 'chromium';
+const browser =
+  process.env.HEARTH_TEST_BROWSER === 'webkit'
+    ? 'webkit'
+    : process.env.HEARTH_TEST_BROWSER === 'firefox'
+      ? 'firefox'
+      : 'chromium';
 
 export default defineConfig({
   testDir: './e2e',

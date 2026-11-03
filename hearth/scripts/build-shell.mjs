@@ -10,8 +10,20 @@ export async function shellAssets(dist) {
   async function visit(folder, prefix = '') {
     for (const entry of await readdir(folder, { withFileTypes: true })) {
       const name = `${prefix}${entry.name}`;
-      if (entry.isDirectory() && ['assets/', 'icons/', 'fonts/', 'pdfjs/'].some((allowed) => `${name}/`.startsWith(allowed))) await visit(join(folder, entry.name), `${name}/`);
-      else if (entry.isFile() && (['index.html', 'manifest.webmanifest', 'offline.js', 'THIRD_PARTY_NOTICES.txt'].includes(name) || /^(?:assets|icons|fonts|pdfjs)\//.test(name)) && !name.endsWith('.map')) paths.push(`./${name}`);
+      if (
+        entry.isDirectory() &&
+        ['assets/', 'icons/', 'fonts/', 'pdfjs/'].some((allowed) => `${name}/`.startsWith(allowed))
+      )
+        await visit(join(folder, entry.name), `${name}/`);
+      else if (
+        entry.isFile() &&
+        (['index.html', 'manifest.webmanifest', 'offline.js', 'THIRD_PARTY_NOTICES.txt'].includes(
+          name,
+        ) ||
+          /^(?:assets|icons|fonts|pdfjs)\//.test(name)) &&
+        !name.endsWith('.map')
+      )
+        paths.push(`./${name}`);
     }
   }
   await visit(dist);
@@ -58,15 +70,23 @@ if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) {
 `;
   await writeFile(join(dist, 'offline.js'), register);
   let html = await readFile(join(dist, 'index.html'), 'utf8');
-  if (!html.includes('src="./offline.js"')) html = html.replace('</body>', '  <script src="./offline.js" defer></script>\n  </body>');
+  if (!html.includes('src="./offline.js"'))
+    html = html.replace('</body>', '  <script src="./offline.js" defer></script>\n  </body>');
   await writeFile(join(dist, 'index.html'), html);
   const paths = await shellAssets(dist);
   const hash = createHash('sha256');
-  for (const path of paths) { hash.update(path); hash.update(await readFile(join(dist, path))); }
+  for (const path of paths) {
+    hash.update(path);
+    hash.update(await readFile(join(dist, path)));
+  }
   const version = hash.digest('hex').slice(0, 20);
   await writeFile(join(dist, 'sw.js'), serviceWorkerSource(paths, version));
-  await writeFile(join(dist, 'hearth-app.json'), JSON.stringify({app:'hearth-v2',version:'2.0.0',build:version}));
+  await writeFile(
+    join(dist, 'hearth-app.json'),
+    JSON.stringify({ app: 'hearth-v2', version: '2.0.0', build: version }),
+  );
   console.log(`Built offline shell with ${paths.length} local assets.`);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await buildShell();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+  await buildShell();

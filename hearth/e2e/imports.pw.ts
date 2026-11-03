@@ -1,15 +1,27 @@
 import { expect, test } from '@playwright/test';
 import { restoreSample } from './fixtures';
 
-const csv = Buffer.from('Posting Date,Description,Amount\n' + Array.from({ length: 200 }, (_, index) => `08/12/2026,Synthetic import ${index + 1},-1.25`).join('\n'));
+const csv = Buffer.from(
+  'Posting Date,Description,Amount\n' +
+    Array.from(
+      { length: 200 },
+      (_, index) => `08/12/2026,Synthetic import ${index + 1},-1.25`,
+    ).join('\n'),
+);
 
-test('200-row import keeps review position, chooses its month, and skips a repeated save', async ({ page }) => {
+test('200-row import keeps review position, chooses its month, and skips a repeated save', async ({
+  page,
+}) => {
   await restoreSample(page);
   await page.getByRole('button', { name: 'Import transactions', exact: true }).click();
   await page.getByLabel('Account nickname', { exact: true }).fill('Import test checking');
-  await page.locator('input[type="file"]').setInputFiles({ name: 'synthetic.csv', mimeType: 'text/csv', buffer: csv });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: 'synthetic.csv', mimeType: 'text/csv', buffer: csv });
   await page.getByRole('button', { name: 'Review file', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Review transactions', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Review transactions', exact: true }),
+  ).toBeVisible();
   const row = page.locator('.review-row').nth(19);
   await row.scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
@@ -17,7 +29,10 @@ test('200-row import keeps review position, chooses its month, and skips a repea
   const after = await page.evaluate(() => window.scrollY);
   expect(Math.abs(after - before)).toBeLessThan(3);
   await page.getByText('Change selected rows', { exact: true }).click();
-  await page.locator('.bulk-controls').getByRole('combobox', { name: 'Category', exact: true }).selectOption('food');
+  await page
+    .locator('.bulk-controls')
+    .getByRole('combobox', { name: 'Category', exact: true })
+    .selectOption('food');
   await page.getByRole('button', { name: 'Apply category', exact: true }).click();
   await page.getByLabel('I checked the selected rows, totals, and affected months.').check();
   await page.getByRole('button', { name: 'Save 200 transactions', exact: true }).click();
@@ -29,12 +44,16 @@ test('200-row import keeps review position, chooses its month, and skips a repea
 
   await page.getByRole('button', { name: 'Import file', exact: true }).click();
   await page.getByLabel('Account nickname', { exact: true }).fill('Import test checking');
-  await page.locator('input[type="file"]').setInputFiles({ name: 'synthetic.csv', mimeType: 'text/csv', buffer: csv });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: 'synthetic.csv', mimeType: 'text/csv', buffer: csv });
   await page.getByRole('button', { name: 'Review file', exact: true }).click();
   await expect(page.getByText('0 of 200', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Select all', exact: true }).click();
   await page.getByText('Change selected rows', { exact: true }).click();
-  await page.getByRole('button', { name: 'Mark selected flags reviewed (200)', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Mark selected flags reviewed (200)', exact: true })
+    .click();
   await page.getByLabel('I checked the selected rows, totals, and affected months.').check();
   await page.getByRole('button', { name: 'Save 200 transactions', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('No new transactions to save');
@@ -63,11 +82,18 @@ test('create a subcategory and use it in a monthly plan', async ({ page }) => {
 
 test('capture representative layouts for visual review', async ({ page }, info) => {
   await restoreSample(page);
-  for (const [name, width] of [['desktop', 1440], ['phone', 390], ['tablet', 820]] as const) {
+  for (const [name, width] of [
+    ['desktop', 1440],
+    ['phone', 390],
+    ['tablet', 820],
+  ] as const) {
     await page.setViewportSize({ width, height: 1000 });
     for (const view of ['Month', 'Transactions', 'Plan', 'Settings']) {
       await page.getByRole('button', { name: view, exact: true }).click();
-      await page.screenshot({ path: info.outputPath(`${name}-${view.toLowerCase()}.png`), fullPage: true });
+      await page.screenshot({
+        path: info.outputPath(`${name}-${view.toLowerCase()}.png`),
+        fullPage: true,
+      });
     }
   }
 });

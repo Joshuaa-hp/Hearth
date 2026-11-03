@@ -1,5 +1,7 @@
 # Development handoff
 
+For the new cross-platform app, start with [v2/README.md](v2/README.md) and [v2/STATUS.md](v2/STATUS.md). Its source is in `hearth/`. Its architecture and module contracts are in `docs/v2/`. The old app and household database remain separate. The notes below describe v1.
+
 Hearth is a local Python HTTP server with SQLite storage and a vanilla JavaScript UI. Run `python app/server.py` or the Windows launcher. Install requirements in a virtual environment first. The server binds to 127.0.0.1:8765; no public deployment is configured.
 
 ## Current features

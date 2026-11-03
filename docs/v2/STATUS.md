@@ -53,3 +53,25 @@ Visual review found split money amounts on phone cards. The UI owner corrected t
 Native source preparation is in progress. The team is adding durable native storage and native file export. These changes require further tests. Android and iOS device behavior is not yet verified. Keep the app in private development.
 
 The Windows launchers passed start, reuse, and stop checks. The stable v2 address is `http://127.0.0.1:4173/`. Browser storage belongs to that exact origin. A different port or host uses a different store. Automated tests use `127.0.0.1:4174` and synthetic data only.
+
+## Second checkpoint, about 3:00 a.m.
+
+Commit `b439c95` is on the private branch. Draft pull request: `https://github.com/Joshuaa-hp/Hearth/pull/1`. Main still contains the existing app.
+
+The local Chrome suite passed 17 tests. New checks cover encrypted restore after deletion, real PDF worker import, invalid CSV and backup rejection, a failed storage write, recovery through the interface, target removal/copy, and a 5,000-row ledger. The first 11 browser flows also passed in WebKit. A separate cached-app update check passed in Chrome. It preserved an unsaved plan while the new worker waited, then retained the saved budget after activation.
+
+Native storage now uses a separate SQLite adapter. Its tests run real SQL in an isolated Node process. Bridge wiring, chunked payloads, revisions, rollback, retention, migration, and recovery have tests. Native exports use the OS share dialog and private temporary files. Android receiver timing and OS cleanup still need native execution checks.
+
+The first GitHub iOS simulator compile passed. Android compilation and the remote web test job were still running at this checkpoint. An iOS simulator launch and persistence test is being added. This compile result does not prove device behavior.
+
+The source-only commit includes app icons and local fonts. The household database, private seed, statements, exports, and unrelated research remain ignored. A targeted secret-pattern scan found no matching private keys or access tokens in the new source files. This is a scoped check, not a security certification.
+
+## Third checkpoint, about 3:25 a.m.
+
+The first remote run passed all three jobs: the web checks, Android debug compile, and unsigned iOS simulator compile. Both remote browser engines passed the 17 flows at commit `b439c95`.
+
+The next local checkpoint passes the production build, 100 unit tests, 5 offline-shell/native-configuration checks, and all 22 Chrome user flows. The new account test imports purchases, a refund, a lump card payment, checking income, a fee, and two separate loan payments. Spending includes each purchase once. The card payment is a transfer. Both loan payments remain.
+
+The UI now guards unsaved notes and import reviews across month changes. Dialog keyboard focus, Android Back event handling, recovery, and waiting app updates have browser checks. These checks do not replace device or screen-reader tests.
+
+Native persistence and encrypted-backup cancellation tests are ready for Android and iOS simulator execution. The workflow will run them at the next pushed checkpoint. Execution results are still pending. The active native database remains protected by the OS sandbox rather than app-level encryption. Encrypted exports use a password chosen by the user.

@@ -3,7 +3,13 @@
   "appName": "Hearth",
   "webDir": "dist",
   "loggingBehavior": "none",
-  "server": { "hostname": "localhost", "iosScheme": "capacitor", "androidScheme": "https", "cleartext": false, "allowNavigation": [] },
+  "server": {
+    "hostname": "localhost",
+    "iosScheme": "capacitor",
+    "androidScheme": "https",
+    "cleartext": false,
+    "allowNavigation": []
+  },
   "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false },
   "ios": { "limitsNavigationsToAppBoundDomains": true, "webContentsDebuggingEnabled": false },
   "plugins": {

@@ -36,6 +36,7 @@ Do not add investment, debt forecasting, receipt capture, OCR, recurring payment
 - Category parent totals include their general row and children once.
 - Archive preserves history. Remove from month changes that month only.
 - The budget balance is a calculation. It is not a reconciled bank balance.
+- Backup restore preserves saved copies that share a source fingerprint. This is an ID for a row occurrence in an imported file. Transactions provides a warning and a Saved duplicate copies filter. The user must inspect and delete unwanted copies explicitly. Rows without a source fingerprint cannot use this check.
 
 ## Delivery stages
 
@@ -68,7 +69,7 @@ These are release criteria. Mark each as passed only after a test.
 
 Use this wording when it matches the implemented storage adapter:
 
-> Your budget stays in this app on this device. Hearth has no bank connection, AI service, analytics, or automatic device sync. Export a backup to move or protect your budget.
+> Hearth stores your budget on this device. Hearth has no bank connection, AI service, analytics, or automatic device sync. Export a backup to move or protect your budget.
 
 For the browser, add:
 
@@ -79,6 +80,10 @@ For the native app, add after device testing:
 > Removing the app or losing this device can remove your budget. Device backup settings may also affect app data.
 
 Do not say that app data is encrypted unless an implemented feature and its test prove that claim. An encrypted backup does not prove that active storage is encrypted. Do not claim that a file has reached a safe backup location. The user controls the OS save or share action.
+
+The browser uses IndexedDB. The native app uses SQLite. Neither active database is encrypted by Hearth. Backup password protection is enabled by default. The UI identifies browser storage or app storage and states that OS backup settings can affect data. Exported and shared files follow the destination that the user chooses.
+
+The private prototype does not provide an app unlock. Decide the active-storage encryption and unlock requirements before a public release. See [QUESTIONS.md](QUESTIONS.md).
 
 ## Public release gates
 

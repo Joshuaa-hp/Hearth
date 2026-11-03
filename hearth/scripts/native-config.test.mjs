@@ -5,53 +5,66 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const read = (path) => readFile(join(root,path),'utf8');
+const read = (path) => readFile(join(root, path), 'utf8');
 
 test('native runtime is bundled and permits only its local bridge origin', async () => {
+  const index = await read('index.html');
+  assert.match(index, /connect-src 'self';/);
+  assert.doesNotMatch(index, /connect-src[^;]*\b(?:ws|wss):/);
   const config = JSON.parse(await read('capacitor.config.json'));
-  assert.equal(config.webDir,'dist');
-  assert.equal(config.server.url,undefined);
-  assert.deepEqual(config.server.allowNavigation,[]);
-  assert.equal(config.server.cleartext,false);
-  assert.equal(config.android.allowMixedContent,false);
-  assert.equal(config.android.webContentsDebuggingEnabled,false);
-  assert.equal(config.ios.limitsNavigationsToAppBoundDomains,true);
-  assert.equal(config.loggingBehavior,'none');
-  assert.equal(config.plugins.CapacitorHttp.enabled,false);
+  assert.equal(config.webDir, 'dist');
+  assert.equal(config.server.url, undefined);
+  assert.deepEqual(config.server.allowNavigation, []);
+  assert.equal(config.server.cleartext, false);
+  assert.equal(config.android.allowMixedContent, false);
+  assert.equal(config.android.webContentsDebuggingEnabled, false);
+  assert.equal(config.ios.limitsNavigationsToAppBoundDomains, true);
+  assert.equal(config.loggingBehavior, 'none');
+  assert.equal(config.plugins.CapacitorHttp.enabled, false);
   const info = await read('ios/App/App/Info.plist');
-  assert.match(info,/<key>WKAppBoundDomains<\/key>\s*<array>\s*<string>localhost<\/string>\s*<\/array>/);
+  assert.match(
+    info,
+    /<key>WKAppBoundDomains<\/key>\s*<array>\s*<string>localhost<\/string>\s*<\/array>/,
+  );
 });
 
 test('Android excludes automatic data backup and exposes only temporary exports', async () => {
   const manifest = await read('android/app/src/main/AndroidManifest.xml');
-  assert.match(manifest,/android:allowBackup="false"/);
-  assert.match(manifest,/android:fullBackupContent="false"/);
-  assert.match(manifest,/android:dataExtractionRules="@xml\/data_extraction_rules"/);
-  assert.match(manifest,/android:usesCleartextTraffic="false"/);
-  assert.match(manifest,/android:name="android.permission.INTERNET" tools:node="remove"/);
-  assert.doesNotMatch(manifest,/READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE/);
+  assert.match(manifest, /android:allowBackup="false"/);
+  assert.match(manifest, /android:fullBackupContent="false"/);
+  assert.match(manifest, /android:dataExtractionRules="@xml\/data_extraction_rules"/);
+  assert.match(manifest, /android:usesCleartextTraffic="false"/);
+  assert.match(manifest, /android:name="android.permission.INTERNET" tools:node="remove"/);
+  assert.doesNotMatch(
+    manifest,
+    /READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE/,
+  );
   const rules = await read('android/app/src/main/res/xml/data_extraction_rules.xml');
-  for (const section of ['cloud-backup','device-transfer']) {
+  for (const section of ['cloud-backup', 'device-transfer']) {
     const body = new RegExp(`<${section}>([\\s\\S]*?)<\/${section}>`).exec(rules)?.[1];
     assert.ok(body);
-    for (const domain of ['root','file','database','sharedpref','external']) assert.ok(body.includes(`domain="${domain}" path="."`));
+    for (const domain of ['root', 'file', 'database', 'sharedpref', 'external'])
+      assert.ok(body.includes(`domain="${domain}" path="."`));
   }
   const paths = await read('android/app/src/main/res/xml/file_paths.xml');
-  assert.match(paths,/<cache-path name="hearth_exports" path="hearth-exports\/"/);
-  assert.doesNotMatch(paths,/external-path|root-path|path="\."/);
+  assert.match(paths, /<cache-path name="hearth_exports" path="hearth-exports\/"/);
+  assert.doesNotMatch(paths, /external-path|root-path|path="\."/);
 });
 
 test('iOS includes the file API privacy reason and verifies backup exclusion before app load', async () => {
   const privacy = await read('ios/App/App/PrivacyInfo.xcprivacy');
-  assert.match(privacy,/<key>NSPrivacyTracking<\/key>\s*<false\/>/);
-  assert.match(privacy,/NSPrivacyAccessedAPICategoryFileTimestamp/);
-  assert.match(privacy,/C617\.1/);
+  assert.match(privacy, /<key>NSPrivacyTracking<\/key>\s*<false\/>/);
+  assert.match(privacy, /NSPrivacyAccessedAPICategoryFileTimestamp/);
+  assert.match(privacy, /C617\.1/);
   const project = await read('ios/App/App.xcodeproj/project.pbxproj');
-  const resources = /\/\* Begin PBXResourcesBuildPhase section \*\/([\s\S]*?)\/\* End PBXResourcesBuildPhase section \*\//.exec(project)?.[1];
+  const resources =
+    /\/\* Begin PBXResourcesBuildPhase section \*\/([\s\S]*?)\/\* End PBXResourcesBuildPhase section \*\//.exec(
+      project,
+    )?.[1];
   assert.ok(resources?.includes('PrivacyInfo.xcprivacy in Resources'));
   const delegate = await read('ios/App/App/AppDelegate.swift');
-  assert.match(delegate,/values\.isExcludedFromBackup = true/);
-  assert.match(delegate,/confirmed\.isExcludedFromBackup != true/);
+  assert.match(delegate, /values\.isExcludedFromBackup = true/);
+  assert.match(delegate, /confirmed\.isExcludedFromBackup != true/);
   const scene = await read('ios/App/App/SceneDelegate.swift');
-  assert.match(scene,/localStorageFailure == true/);
+  assert.match(scene, /localStorageFailure == true/);
 });

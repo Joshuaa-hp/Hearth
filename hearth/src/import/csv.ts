@@ -14,7 +14,8 @@ export function parseCents(value: string): number {
   const negative = raw.startsWith('-');
   const [whole, fraction = ''] = raw.replace(/^[+-]/, '').split('.');
   const result = Number(whole || '0') * 100 + Number(fraction.padEnd(2, '0'));
-  if (!Number.isSafeInteger(result) || result > 100_000_000_000) throw new Error('Amount is too large.');
+  if (!Number.isSafeInteger(result) || result > 100_000_000_000)
+    throw new Error('Amount is too large.');
   return negative ? -result : result;
 }
 
@@ -30,17 +31,31 @@ export function isoDate(value: string): string {
   const date = new Date(0);
   date.setUTCFullYear(year, month - 1, day);
   date.setUTCHours(0, 0, 0, 0);
-  if (year < 1 || date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+  if (
+    year < 1 ||
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
     throw new Error('Use a valid calendar date.');
   }
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-export function classify(description: string, signedCents: number, accountType: AccountType): ImportKind {
+export function classify(
+  description: string,
+  signedCents: number,
+  accountType: AccountType,
+): ImportKind {
   const fee = /\bfee\b|\binterest\b/i.test(description);
-  const cardPayment = accountType === 'card'
-    ? /payment (?:thank you|received)|autopay payment|automatic payment.*thank you|online payment.*thank you/i.test(description)
-    : /payment to chase\s+(?:credit\s+(?:card|crd)|card)\b|payment to .*\b(?:credit card|card ending)\b|chase (?:credit crd|credit card|card).*(?:pmt|payment|autopay)/i.test(description);
+  const cardPayment =
+    accountType === 'card'
+      ? /payment (?:thank you|received)|autopay payment|automatic payment.*thank you|online payment.*thank you/i.test(
+          description,
+        )
+      : /payment to chase\s+(?:credit\s+(?:card|crd)|card)\b|payment to .*\b(?:credit card|card ending)\b|chase (?:credit crd|credit card|card).*(?:pmt|payment|autopay|\bepay\b)/i.test(
+          description,
+        );
   if (cardPayment && !fee) {
     return 'transfer';
   }
@@ -49,13 +64,23 @@ export function classify(description: string, signedCents: number, accountType: 
 }
 
 export function reviewReason(description: string, kind: ImportKind): string | undefined {
-  if (kind !== 'transfer' && !/\bfee\b|\binterest\b/i.test(description) && /transfer|\bxfer\b|online payment|payment received|payment to chase/i.test(description)) {
+  if (
+    kind !== 'transfer' &&
+    !/\bfee\b|\binterest\b/i.test(description) &&
+    /transfer|\bxfer\b|online payment|payment received|payment to chase/i.test(description)
+  ) {
     return 'Check this transaction type. Its description can refer to a transfer or an ordinary payment.';
+  }
+  if (kind === 'income' && /\brefund(?:ed)?\b|\breversal\b|\breversed\b/i.test(description)) {
+    return 'Check this credit. It can be income or a refund that reduces spending.';
   }
   return undefined;
 }
 
-interface CsvRecord { cells: string[]; line: number }
+interface CsvRecord {
+  cells: string[];
+  line: number;
+}
 
 /** Read quoted fields, escaped quotes, CRLF, and quoted line breaks. */
 function csvRecords(text: string): CsvRecord[] {
@@ -73,15 +98,21 @@ function csvRecords(text: string): CsvRecord[] {
     cell = '';
     closed = false;
     recordLine = line + 1;
-    if (records.length > MAX_IMPORT_ROWS + 1) throw new Error(`Use a CSV with at most ${MAX_IMPORT_ROWS.toLocaleString('en-US')} rows.`);
+    if (records.length > MAX_IMPORT_ROWS + 1)
+      throw new Error(`Use a CSV with at most ${MAX_IMPORT_ROWS.toLocaleString('en-US')} rows.`);
   };
   const content = text.replace(/^\uFEFF/, '');
   for (let index = 0; index < content.length; index += 1) {
     const character = content[index];
     if (quoted) {
       if (character === '"') {
-        if (content[index + 1] === '"') { cell += '"'; index += 1; }
-        else { quoted = false; closed = true; }
+        if (content[index + 1] === '"') {
+          cell += '"';
+          index += 1;
+        } else {
+          quoted = false;
+          closed = true;
+        }
       } else {
         cell += character;
         if (character === '\n' || (character === '\r' && content[index + 1] !== '\n')) line += 1;
@@ -89,15 +120,20 @@ function csvRecords(text: string): CsvRecord[] {
       continue;
     }
     if (character === '"') {
-      if (cell || closed) throw new Error(`Row ${line}: A quote is outside a quoted field. Nothing imported.`);
+      if (cell || closed)
+        throw new Error(`Row ${line}: A quote is outside a quoted field. Nothing imported.`);
       quoted = true;
     } else if (character === ',') {
-      cells.push(cell); cell = ''; closed = false;
+      cells.push(cell);
+      cell = '';
+      closed = false;
     } else if (character === '\n' || character === '\r') {
       if (character === '\r' && content[index + 1] === '\n') index += 1;
-      addRecord(); line += 1;
+      addRecord();
+      line += 1;
     } else if (closed) {
-      if (!/\s/.test(character)) throw new Error(`Row ${line}: Text follows a closing quote. Nothing imported.`);
+      if (!/\s/.test(character))
+        throw new Error(`Row ${line}: Text follows a closing quote. Nothing imported.`);
     } else cell += character;
   }
   if (quoted) throw new Error(`Row ${recordLine}: A quoted field is incomplete. Nothing imported.`);
@@ -106,25 +142,33 @@ function csvRecords(text: string): CsvRecord[] {
 }
 
 export function parseCsv(text: string, selectedType: AccountType): ParseResult {
-  if (new TextEncoder().encode(text).length > MAX_IMPORT_BYTES) throw new Error('Use a statement smaller than 20 MB.');
+  if (new TextEncoder().encode(text).length > MAX_IMPORT_BYTES)
+    throw new Error('Use a statement smaller than 20 MB.');
   const records = csvRecords(text);
   const header = records.shift();
   if (!header) throw new Error('The CSV has no header row.');
   const names = header.cells.map((cell) => cell.trim().toLowerCase());
   const nonempty = names.filter(Boolean);
-  if (new Set(nonempty).size !== nonempty.length) throw new Error('The CSV has duplicate column names.');
-  const find = (choices: string[]) => choices.map((name) => names.indexOf(name)).find((index) => index >= 0) ?? -1;
+  if (new Set(nonempty).size !== nonempty.length)
+    throw new Error('The CSV has duplicate column names.');
+  const find = (choices: string[]) =>
+    choices.map((name) => names.indexOf(name)).find((index) => index >= 0) ?? -1;
   const dateIndex = find(['posting date', 'post date', 'transaction date', 'date']);
   const descriptionIndex = find(['description', 'memo', 'merchant']);
   const amountIndex = names.indexOf('amount');
   const categoryIndex = names.indexOf('category');
   if ([dateIndex, descriptionIndex, amountIndex].includes(-1)) {
-    throw new Error('Expected Chase CSV columns: Posting Date (or Transaction Date), Description, and Amount.');
+    throw new Error(
+      'Expected Chase CSV columns: Posting Date (or Transaction Date), Description, and Amount.',
+    );
   }
   const warnings: string[] = [];
   let accountType = selectedType;
   if (['details', 'posting date', 'balance'].every((name) => names.includes(name))) {
-    if (selectedType !== 'bank') warnings.push('Detected a Chase checking/savings CSV. Used checking/savings amount signs. Use the same account name for each import.');
+    if (selectedType !== 'bank')
+      warnings.push(
+        'Detected a Chase checking/savings CSV. Used checking/savings amount signs. Use the same account name for each import.',
+      );
     accountType = 'bank';
   }
   const rows: ParsedRow[] = [];
@@ -132,24 +176,38 @@ export function parseCsv(text: string, selectedType: AccountType): ParseResult {
   for (const record of records) {
     try {
       // Some Chase files add one or more empty fields without a header.
-      if (record.cells.slice(names.length).some((cell) => cell.trim())) throw new Error('More values than column headers.');
+      if (record.cells.slice(names.length).some((cell) => cell.trim()))
+        throw new Error('More values than column headers.');
       const description = (record.cells[descriptionIndex] ?? '').trim();
       if (!description) throw new Error('Missing description.');
       if (description.length > 1000) throw new Error('Description exceeds 1,000 characters.');
       const amount = parseCents(record.cells[amountIndex] ?? '');
       const kind = classify(description, amount, accountType);
       rows.push({
-        date: isoDate(record.cells[dateIndex] ?? ''), description, cents: Math.abs(amount),
-        kind, sourceLine: record.line, sourceOrdinal: rows.length + 1, reviewReason: reviewReason(description, kind),
+        date: isoDate(record.cells[dateIndex] ?? ''),
+        description,
+        cents: Math.abs(amount),
+        kind,
+        sourceLine: record.line,
+        sourceOrdinal: rows.length + 1,
+        reviewReason: reviewReason(description, kind),
         bankCategory: (record.cells[categoryIndex] ?? '').trim(),
       });
     } catch (error) {
       errors.push(`Row ${record.line}: ${error instanceof Error ? error.message : 'Invalid row.'}`);
     }
   }
-  if (errors.length) throw new Error(`Nothing imported. Fix these CSV rows and try again. ${errors.slice(0, 12).join(' / ')}${errors.length > 12 ? ` / ${errors.length - 12} more errors.` : ''}`);
+  if (errors.length)
+    throw new Error(
+      `Nothing imported. Fix these CSV rows and try again. ${errors.slice(0, 12).join(' / ')}${errors.length > 12 ? ` / ${errors.length - 12} more errors.` : ''}`,
+    );
   if (!rows.length) throw new Error('No transactions found in this CSV.');
-  warnings.push('Check payment, transfer, refund, and income types before saving. Dates use the posting date when available.');
-  if (rows.some((row) => row.reviewReason)) warnings.push('Some descriptions can refer to transfers. Check their types before saving. They remain included in income or spending until you change them.');
+  warnings.push(
+    'Check payment, transfer, refund, and income types before saving. Dates use the posting date when available.',
+  );
+  if (rows.some((row) => row.reviewReason))
+    warnings.push(
+      'Some transaction types need a check. Review each row with a notice. Their amounts stay in the totals until you change the type.',
+    );
   return { rows, warnings, unparsed: [], accountType };
 }

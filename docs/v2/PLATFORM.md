@@ -4,7 +4,7 @@
 
 Hearth v2 uses React, TypeScript, Vite, and Capacitor. The package file pins each direct dependency. The lockfile pins the full package tree.
 
-The web build works on this Windows computer. Android and iOS source projects are prepared. Capacitor can copy the web bundle and register all three native plugins. This is not a native compile or device test.
+The web build works on this Windows computer. Android and iOS source projects are prepared. Capacitor can copy the web bundle and register the native plugins. Private CI run `41624174166` compiled Android debug and an unsigned iOS simulator app from commit `b439c95`. That compile does not prove native runtime behavior.
 
 The Python version stays in `app/`. Its launchers stay available. Hearth v2 does not open or change its database.
 
@@ -123,6 +123,30 @@ npm run test:e2e
 ```
 
 The shell and native configuration checks use Node's test runner. Unit tests use Vitest. Browser tests use Playwright and test origin `127.0.0.1:4174`. Launcher identity checks use Windows PowerShell. Those checks do not prove native runtime behavior.
+
+The shared iOS `App` scheme also includes `HearthUITests`. Its focused test expects a fresh simulator install. It checks the welcome screen, creates an empty budget, saves one synthetic transaction, terminates the app, and checks that the transaction remains after relaunch. It has no reset command that could delete a user's budget. Remove a previous test installation on the dedicated simulator before repeating this fresh-install test.
+
+On a prepared macOS build machine, choose an installed simulator and run:
+
+```text
+xcodebuild test -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'platform=iOS Simulator,name=<installed simulator>' -only-testing:HearthUITests CODE_SIGNING_ALLOWED=NO
+```
+
+The simulator test result must be checked separately from the compile result. A simulator pass is not a physical iPhone test.
+
+Android has two synthetic instrumentation phases in `local.hearth.budget.HearthPersistenceTest`. Build and install the debug app and its test APK once on a fresh dedicated emulator. Run phase 1. Force-stop the app from the host. Run phase 2 in a separate instrumentation call. Do not clear or reinstall its data between those phases.
+
+```text
+adb shell am instrument -w -e class local.hearth.budget.HearthPersistenceTest#phase1_createBudgetAndSaveSyntheticTransaction local.hearth.budget.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am force-stop local.hearth.budget
+adb shell am instrument -w -e class local.hearth.budget.HearthPersistenceTest#phase2_verifySavedTransactionAfterProcessRestart local.hearth.budget.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+Phase 1 creates a budget and a synthetic transaction. It also requests a password-encrypted backup, checks the native share chooser, cancels, and checks that the backup reminder stays unchanged. It accepts confirmed cleanup or a clear unconfirmed result with a bounded private-cache expiry. It logs that branch without file contents. Phase 2 checks the saved row after the process restart. These tests use Espresso-Web as a test-only dependency. They do not need an app reset hook. Check each instrumentation result for failures.
+
+The official App plugin forwards native Android Back presses to the UI. The UI decides whether to close a dialog, confirm unsaved changes, return to Month, or exit. Browser and iOS hosts keep their normal navigation behavior.
+
+Prettier is a pinned development tool. `npm run format` formats maintained web source. Coordinate that command with other source edits. `npm run format:check` only checks formatting.
 
 The icon PNGs are rendered from the local SVG. `npm run icons` recreates them with installed headless Chrome. It does not load budget records. The web manifest has 192-pixel and 512-pixel PNG fallbacks plus SVG icons. An Apple touch icon is included.
 

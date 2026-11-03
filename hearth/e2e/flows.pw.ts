@@ -14,13 +14,17 @@ test('legacy restore preserves monthly spending and excludes card payments', asy
   await expect(page.getByText('3 transactions', { exact: true })).toBeVisible();
 });
 
-test('phone, tablet, and desktop layouts keep page content within the viewport', async ({ page }) => {
+test('phone, tablet, and desktop layouts keep page content within the viewport', async ({
+  page,
+}) => {
   await restoreSample(page);
   for (const width of [360, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const name of ['Month', 'Transactions', 'Plan', 'Settings']) {
       await page.getByRole('button', { name, exact: true }).click();
-      const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+      const horizontalOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1,
+      );
       expect(horizontalOverflow, `${name} at ${width}px`).toBe(false);
     }
   }
@@ -28,12 +32,15 @@ test('phone, tablet, and desktop layouts keep page content within the viewport',
 
 test('production app reopens offline with its saved budget', async ({ page, context }) => {
   const externalRequests: string[] = [];
-  page.on('request', request => {
+  page.on('request', (request) => {
     const url = new URL(request.url());
-    if (/^https?:$/.test(url.protocol) && url.hostname !== '127.0.0.1') externalRequests.push(`${url.origin}${url.pathname}`);
+    if (/^https?:$/.test(url.protocol) && url.hostname !== '127.0.0.1')
+      externalRequests.push(`${url.origin}${url.pathname}`);
   });
   await restoreSample(page);
-  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
   await page.reload();
   await expect(page.locator('input[type="month"]')).toHaveValue('2026-10');
   await context.setOffline(true);
@@ -70,7 +77,9 @@ test('manual edit persists and a refund reduces spending', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('Category saved');
   await page.reload();
   await page.getByRole('button', { name: 'Transactions', exact: true }).click();
-  await expect(page.getByLabel('Category for Sample market', { exact: true })).toHaveValue('mortgage');
+  await expect(page.getByLabel('Category for Sample market', { exact: true })).toHaveValue(
+    'mortgage',
+  );
 });
 
 test('bulk deletion spans pages and leaves other months intact', async ({ page }) => {
@@ -81,7 +90,10 @@ test('bulk deletion spans pages and leaves other months intact', async ({ page }
   await page.getByRole('button', { name: 'Select all filtered (105)', exact: true }).click();
   await expect(page.getByText('105 selected', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
-  const checked = await page.getByRole('list', { name: 'Saved transactions' }).getByRole('checkbox').evaluateAll(inputs => inputs.every(input => (input as HTMLInputElement).checked));
+  const checked = await page
+    .getByRole('list', { name: 'Saved transactions' })
+    .getByRole('checkbox')
+    .evaluateAll((inputs) => inputs.every((input) => (input as HTMLInputElement).checked));
   expect(checked).toBe(true);
   await page.getByRole('button', { name: 'Delete selected', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Delete 105 transactions?', exact: true });
@@ -107,6 +119,8 @@ test('a second tab cannot silently overwrite a newer budget', async ({ page, con
   await expect(second.getByRole('alert')).toContainText('Another tab saved a newer budget');
   await page.reload();
   await page.getByRole('button', { name: 'Plan', exact: true }).click();
-  await expect(page.getByLabel('Groceries target in dollars', { exact: true })).toHaveValue('700.00');
+  await expect(page.getByLabel('Groceries target in dollars', { exact: true })).toHaveValue(
+    '700.00',
+  );
   await second.close();
 });

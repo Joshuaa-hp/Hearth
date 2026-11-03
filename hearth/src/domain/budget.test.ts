@@ -1,16 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { categoryActual, createEmptyState, formatMoney, getPlan, parseMoney, summarizeMonth } from './budget';
+import {
+  categoryActual,
+  createEmptyState,
+  formatMoney,
+  getPlan,
+  parseMoney,
+  summarizeMonth,
+} from './budget';
 import { migrateBackup, validateState, validDate, MAX_CENTS } from './validation';
 import type { Transaction } from './types';
 
-const transaction = (id: string, kind: Transaction['kind'], cents: number, category = ''): Transaction => ({ id, kind, cents, category, date: '2026-10-03', description: 'Synthetic transaction', account: 'Everyday' });
+const transaction = (
+  id: string,
+  kind: Transaction['kind'],
+  cents: number,
+  category = '',
+): Transaction => ({
+  id,
+  kind,
+  cents,
+  category,
+  date: '2026-10-03',
+  description: 'Synthetic transaction',
+  account: 'Everyday',
+});
 
 describe('whole-cent accounting', () => {
   it('parses decimal input without floating point multiplication errors', () => {
     expect(parseMoney('12.10')).toBe(1210);
     expect(parseMoney('0.29')).toBe(29);
     expect(parseMoney('-12.10', true)).toBe(-1210);
-    for (const invalid of ['1.005', '1e2', '$1', '-1', 'NaN', '', '1,200.00']) expect(() => parseMoney(invalid)).toThrow();
+    for (const invalid of ['1.005', '1e2', '$1', '-1', 'NaN', '', '1,200.00'])
+      expect(() => parseMoney(invalid)).toThrow();
   });
 
   it('formats cents exactly even at the safe integer boundary', () => {
@@ -25,8 +46,25 @@ describe('whole-cent accounting', () => {
     state.template.starting = 1000;
     state.template.targets.income = 20_000;
     state.template.targets.groceries = 5000;
-    state.transactions = [transaction('income', 'income', 20_000, 'income'), transaction('purchase', 'expense', 5000, 'groceries'), transaction('refund', 'refund', 2000, 'groceries'), transaction('payment', 'transfer', 5000)];
-    expect(summarizeMonth(state, '2026-10')).toEqual({ income: 20_000, expenses: 5000, refunds: 2000, netSpending: 3000, transfers: 5000, starting: 1000, available: 18_000, plannedIncome: 20_000, plannedExpenses: 5000, uncategorized: 0, transactionCount: 4 });
+    state.transactions = [
+      transaction('income', 'income', 20_000, 'income'),
+      transaction('purchase', 'expense', 5000, 'groceries'),
+      transaction('refund', 'refund', 2000, 'groceries'),
+      transaction('payment', 'transfer', 5000),
+    ];
+    expect(summarizeMonth(state, '2026-10')).toEqual({
+      income: 20_000,
+      expenses: 5000,
+      refunds: 2000,
+      netSpending: 3000,
+      transfers: 5000,
+      starting: 1000,
+      available: 18_000,
+      plannedIncome: 20_000,
+      plannedExpenses: 5000,
+      uncategorized: 0,
+      transactionCount: 4,
+    });
     expect(categoryActual(state, 'groceries', '2026-10')).toBe(3000);
     expect(summarizeMonth(state, '2026-09').transactionCount).toBe(0);
   });
@@ -45,7 +83,8 @@ describe('whole-cent accounting', () => {
 describe('validation and migration', () => {
   it('validates real calendar dates', () => {
     expect(validDate('2024-02-29')).toBe('2024-02-29');
-    for (const invalid of ['2026-02-29', '2026-04-31', '0000-01-01', '2026-13-01', '2026-01-00']) expect(() => validDate(invalid)).toThrow();
+    for (const invalid of ['2026-02-29', '2026-04-31', '0000-01-01', '2026-13-01', '2026-01-00'])
+      expect(() => validDate(invalid)).toThrow();
   });
 
   it('rejects inconsistent categories and duplicate IDs', () => {
@@ -63,7 +102,10 @@ describe('validation and migration', () => {
     state.categories[1].archived = true;
     state.transactions = [transaction('old', 'expense', 100, 'home')];
     expect(validateState(state).transactions).toHaveLength(1);
-    state.categories.push({ id: 'child', name: 'Child', kind: 'expense', parent: 'home' }, { id: 'grandchild', name: 'Grandchild', kind: 'expense', parent: 'child' });
+    state.categories.push(
+      { id: 'child', name: 'Child', kind: 'expense', parent: 'home' },
+      { id: 'grandchild', name: 'Grandchild', kind: 'expense', parent: 'child' },
+    );
     expect(() => validateState(state)).toThrow(/top-level/);
   });
 
@@ -78,21 +120,34 @@ describe('validation and migration', () => {
 
   it('rejects totals beyond exact integer calculation', () => {
     const state = createEmptyState();
-    state.transactions = Array.from({ length: 91_000 }, (_, index) => transaction(String(index), 'expense', MAX_CENTS));
+    state.transactions = Array.from({ length: 91_000 }, (_, index) =>
+      transaction(String(index), 'expense', MAX_CENTS),
+    );
     expect(() => validateState(state)).toThrow(/exact calculation limit/);
   });
 
   it('preserves v1 IDs and source fingerprints, including old duplicates', () => {
     const state = createEmptyState();
-    state.transactions = [{ ...transaction('one', 'expense', 100), fingerprint: 'legacy-source' }, { ...transaction('two', 'expense', 100), fingerprint: 'legacy-source' }];
+    state.transactions = [
+      { ...transaction('one', 'expense', 100), fingerprint: 'legacy-source' },
+      { ...transaction('two', 'expense', 100), fingerprint: 'legacy-source' },
+    ];
     const migrated = migrateBackup({ format: 'hearth-budget-v1', revision: 5, state });
     expect(migrated.schemaVersion).toBe(2);
     expect(migrated.revision).toBe(5);
-    expect(migrated.state.transactions.map(t => t.fingerprint)).toEqual(['legacy-source', 'legacy-source']);
+    expect(migrated.state.transactions.map((t) => t.fingerprint)).toEqual([
+      'legacy-source',
+      'legacy-source',
+    ]);
   });
 
   it('rejects future schemas, bad revision metadata, and invalid save dates', () => {
-    const snapshot = { schemaVersion: 2, revision: 1, savedAt: '2026-11-03T10:00:00.000Z', state: createEmptyState() };
+    const snapshot = {
+      schemaVersion: 2,
+      revision: 1,
+      savedAt: '2026-11-03T10:00:00.000Z',
+      state: createEmptyState(),
+    };
     expect(() => migrateBackup({ ...snapshot, schemaVersion: 3 })).toThrow(/unsupported/);
     expect(() => migrateBackup({ ...snapshot, revision: -1 })).toThrow(/revision/);
     expect(() => migrateBackup({ ...snapshot, savedAt: '2026-02-30T10:00:00.000Z' })).toThrow();
@@ -100,18 +155,47 @@ describe('validation and migration', () => {
 
   it('rejects unknown backup and nested fields instead of discarding future data', () => {
     const state = createEmptyState();
-    expect(() => migrateBackup({ state, revision: 0, futureAccounts: [] })).toThrow(/unsupported fields/);
+    expect(() => migrateBackup({ state, revision: 0, futureAccounts: [] })).toThrow(
+      /unsupported fields/,
+    );
     expect(() => validateState({ ...state, futureAccounts: [] })).toThrow(/structure/);
-    expect(() => validateState({ ...state, categories: [{ ...state.categories[0], futureColor: 'green' }] })).toThrow(/unsupported fields/);
-    expect(() => validateState({ ...state, template: { ...state.template, rollover: 500 } })).toThrow(/unsupported fields/);
-    expect(() => validateState({ ...state, transactions: [{ ...transaction('x', 'expense', 100), splits: [] }] })).toThrow(/unsupported fields/);
+    expect(() =>
+      validateState({ ...state, categories: [{ ...state.categories[0], futureColor: 'green' }] }),
+    ).toThrow(/unsupported fields/);
+    expect(() =>
+      validateState({ ...state, template: { ...state.template, rollover: 500 } }),
+    ).toThrow(/unsupported fields/);
+    expect(() =>
+      validateState({
+        ...state,
+        transactions: [{ ...transaction('x', 'expense', 100), splits: [] }],
+      }),
+    ).toThrow(/unsupported fields/);
   });
 
   it('accepts known v1 preview metadata without changing financial values', () => {
     const state = createEmptyState();
-    const legacy = { ...transaction('legacy', 'expense', 100), fingerprint: 'source', source_line: 2, bank_category: 'Food', include: true, duplicate: false, review_reason: '', reviewed: true };
-    const migrated = migrateBackup({ format: 'hearth-budget-v1', revision: 1, state: { ...state, transactions: [legacy] } });
-    expect(migrated.state.transactions[0]).toMatchObject({ id: 'legacy', cents: 100, fingerprint: 'source', reviewed: true });
+    const legacy = {
+      ...transaction('legacy', 'expense', 100),
+      fingerprint: 'source',
+      source_line: 2,
+      bank_category: 'Food',
+      include: true,
+      duplicate: false,
+      review_reason: '',
+      reviewed: true,
+    };
+    const migrated = migrateBackup({
+      format: 'hearth-budget-v1',
+      revision: 1,
+      state: { ...state, transactions: [legacy] },
+    });
+    expect(migrated.state.transactions[0]).toMatchObject({
+      id: 'legacy',
+      cents: 100,
+      fingerprint: 'source',
+      reviewed: true,
+    });
     expect(migrated.state.transactions[0]).not.toHaveProperty('include');
   });
 });

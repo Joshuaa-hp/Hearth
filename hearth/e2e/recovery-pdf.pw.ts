@@ -21,13 +21,20 @@ test('an encrypted backup restores the budget after month deletion', async ({ pa
   await page.getByRole('button', { name: 'Transactions', exact: true }).click();
   await page.getByText('More actions', { exact: true }).click();
   await page.getByRole('button', { name: 'Clear this month', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Clear this month?', exact: true }).getByRole('button', { name: 'Delete 3 transactions', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: 'Clear this month?', exact: true })
+    .getByRole('button', { name: 'Delete 3 transactions', exact: true })
+    .click();
   await expect(page.getByText('0 transactions', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Restore backup', exact: true }).click();
   const restore = page.getByRole('dialog', { name: 'Restore a backup', exact: true });
-  await restore.getByLabel('Backup file', { exact: true }).setInputFiles({ name: 'encrypted-synthetic.json', mimeType: 'application/json', buffer: Buffer.from(raw) });
+  await restore.getByLabel('Backup file', { exact: true }).setInputFiles({
+    name: 'encrypted-synthetic.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(raw),
+  });
   await restore.getByLabel('Backup password', { exact: true }).fill('wrong test password');
   await restore.getByRole('button', { name: 'Check backup', exact: true }).click();
   await expect(restore.getByRole('alert')).toContainText('passphrase is incorrect');
@@ -47,19 +54,27 @@ test('a real PDF file is parsed in the browser with local worker assets', async 
   document.text('10/04 SAMPLE UTILITY 42.50 100.00', 20, 40);
   const pdf = Buffer.from(document.output('arraybuffer'));
   const external: string[] = [];
-  page.on('request', request => {
+  page.on('request', (request) => {
     const url = new URL(request.url());
     if (/^https?:$/.test(url.protocol) && url.hostname !== '127.0.0.1') external.push(url.origin);
   });
   await restoreSample(page);
   await page.getByRole('button', { name: 'Import transactions', exact: true }).click();
   await page.getByLabel('Account nickname', { exact: true }).fill('PDF sample checking');
-  await page.locator('input[type="file"]').setInputFiles({ name: 'synthetic-statement.pdf', mimeType: 'application/pdf', buffer: pdf });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: 'synthetic-statement.pdf', mimeType: 'application/pdf', buffer: pdf });
   await page.getByLabel('Statement ending date', { exact: true }).fill('2026-10-31');
   await page.getByRole('button', { name: 'Review file', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Review transactions', exact: true })).toBeVisible();
-  await expect(page.locator('.review-row').getByRole('textbox', { name: 'Description', exact: true })).toHaveValue('SAMPLE UTILITY');
-  await expect(page.locator('.review-row').getByRole('textbox', { name: 'Amount ($)', exact: true })).toHaveValue('42.50');
+  await expect(
+    page.getByRole('heading', { name: 'Review transactions', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator('.review-row').getByRole('textbox', { name: 'Description', exact: true }),
+  ).toHaveValue('SAMPLE UTILITY');
+  await expect(
+    page.locator('.review-row').getByRole('textbox', { name: 'Amount ($)', exact: true }),
+  ).toHaveValue('42.50');
   await page.getByLabel('I checked the selected rows, totals, and affected months.').check();
   await page.getByRole('button', { name: 'Save 1 transaction', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Transactions', exact: true })).toBeVisible();

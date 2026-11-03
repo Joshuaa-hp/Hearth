@@ -2,10 +2,10 @@ name: Hearth checks
 
 on:
   push:
-    branches: [main, codex/hearth-v2]
-    paths: ['hearth/**', '.github/workflows/hearth-checks.yml']
+    branches: [main]
+    paths: ["hearth/**", ".github/workflows/hearth-checks.yml"]
   pull_request:
-    paths: ['hearth/**', '.github/workflows/hearth-checks.yml']
+    paths: ["hearth/**", ".github/workflows/hearth-checks.yml"]
   workflow_dispatch:
 
 permissions:
@@ -29,12 +29,14 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '22'
+          node-version: "22"
           package-manager-cache: false
       - run: npm ci
+      - run: npm run format:check
       - run: npm run build
       - run: npm test
       - run: npm run check:shell
+      - run: npm run check:native
       - name: Install isolated test browsers
         run: node node_modules/@playwright/test/cli.js install --with-deps chromium webkit
       - name: Chromium user flows
@@ -43,11 +45,19 @@ jobs:
         run: npm run test:e2e
         env:
           HEARTH_TEST_BROWSER: webkit
+      - name: Keep synthetic browser failure details
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: browser-failure
+          path: hearth/test-results
+          retention-days: 1
+          if-no-files-found: ignore
 
   android:
-    name: Android debug compile
+    name: Android compile and restart checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: hearth
@@ -57,7 +67,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '22'
+          node-version: "22"
           package-manager-cache: false
       - name: Use the runner's installed Java and Android SDK
         run: |
@@ -70,12 +80,73 @@ jobs:
       - run: npm run cap:sync -- android
       - name: Compile the debug app without release signing
         working-directory: hearth/android
-        run: bash gradlew --no-daemon assembleDebug
+        run: bash gradlew --no-daemon assembleDebug assembleAndroidTest
+      - name: Check the packaged app has no Internet permission
+        run: |
+          permissions=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions android/app/build/outputs/apk/debug/app-debug.apk)
+          printf '%s\n' "$permissions"
+          if printf '%s\n' "$permissions" | grep -q 'android.permission.INTERNET'; then
+            echo 'The native package must not request Internet access.'
+            exit 1
+          fi
+      - name: Prepare a dedicated test emulator
+        run: |
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+          sdkmanager 'system-images;android-36;google_apis;x86_64'
+          echo no | avdmanager create avd --force --name hearth-ci --package 'system-images;android-36;google_apis;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -avd hearth-ci -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics > "$RUNNER_TEMP/hearth-emulator.log" 2>&1 &
+          timeout 180 adb wait-for-device
+          ready=false
+          for attempt in $(seq 1 90); do
+            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = true
+          adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+      - name: Save and reopen a synthetic native budget
+        run: |
+          adb install android/app/build/outputs/apk/debug/app-debug.apk
+          adb install android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          run_phase() {
+            adb shell am instrument -w -e class "local.hearth.budget.HearthPersistenceTest#$1" local.hearth.budget.test/androidx.test.runner.AndroidJUnitRunner > "$RUNNER_TEMP/hearth-$1.log"
+            cat "$RUNNER_TEMP/hearth-$1.log"
+            grep -q 'OK (1 test)' "$RUNNER_TEMP/hearth-$1.log"
+          }
+          run_phase phase1_createBudgetAndSaveSyntheticTransaction
+          adb shell am force-stop local.hearth.budget
+          run_phase phase2_verifySavedTransactionAfterProcessRestart
+      - name: Capture synthetic emulator failure details
+        if: failure()
+        run: |
+          mkdir -p build/android-smoke
+          if adb get-state >/dev/null 2>&1; then
+            adb logcat -d > build/android-smoke/logcat.txt || true
+            adb exec-out screencap -p > build/android-smoke/screen.png || true
+          fi
+          cp "$RUNNER_TEMP"/hearth-*.log build/android-smoke/ 2>/dev/null || true
+      - name: Keep synthetic emulator failure details
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android-smoke-failure
+          path: hearth/build/android-smoke
+          retention-days: 1
+          if-no-files-found: ignore
+      - name: Stop the dedicated emulator
+        if: always()
+        run: adb emu kill || true
 
   ios:
-    name: iOS simulator compile
+    name: iOS simulator compile and persistence
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.0.1.app/Contents/Developer
     defaults:
@@ -87,7 +158,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '22'
+          node-version: "22"
           package-manager-cache: false
       - run: xcodebuild -version
       - run: npm ci
@@ -100,3 +171,33 @@ jobs:
           -destination 'generic/platform=iOS Simulator'
           -derivedDataPath build/ios-simulator
           CODE_SIGNING_ALLOWED=NO build
+      - name: Select an installed iPhone simulator
+        id: simulator
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
+          import { appendFileSync } from 'node:fs';
+          const listed = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '--json'], { encoding: 'utf8' }));
+          const runtimes = Object.entries(listed.devices).filter(([name]) => name.includes('.iOS-26-'));
+          const device = runtimes.flatMap(([, devices]) => devices).find(item => item.isAvailable && item.name.startsWith('iPhone'));
+          if (!device) throw new Error('No installed iOS 26 iPhone simulator is available.');
+          appendFileSync(process.env.GITHUB_OUTPUT, `device_id=${device.udid}\n`);
+          console.log(`Selected ${device.name}`);
+          NODE
+      - name: Run native launch and persistence checks
+        run: >-
+          xcodebuild test -project ios/App/App.xcodeproj -scheme App
+          -configuration Debug
+          -destination 'platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}'
+          -derivedDataPath build/ios-simulator
+          -resultBundlePath build/ios-smoke.xcresult
+          -only-testing:HearthUITests
+          CODE_SIGNING_ALLOWED=NO
+      - name: Keep synthetic simulator failure details
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ios-smoke-failure
+          path: hearth/build/ios-smoke.xcresult
+          retention-days: 1
+          if-no-files-found: ignore
