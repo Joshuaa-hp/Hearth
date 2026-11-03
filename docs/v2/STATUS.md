@@ -1,0 +1,55 @@
+# Hearth v2 work record
+
+Date: November 3, 2026. Time zone: America/Los_Angeles.
+
+## Requested result
+
+Build a new Hearth app for web, phones, and tablets. Keep all financial processing and data on the device. Include no AI service or bank connection. Preserve the green and cream brand. Reduce screen clutter and make the main budget tasks easy to use.
+
+Keep the current app and household files safe during development. Put the new app in `hearth/`. Put project records in `docs/v2/`.
+
+## Work controls
+
+- Work branch: `codex/hearth-v2`.
+- GitHub repository: `https://github.com/Joshuaa-hp/Hearth`. The rename was verified. The repository is private.
+- A one-time follow-up is scheduled for November 3 at 7:00 a.m. Pacific time. Its name is `Hearth morning review`.
+- User questions go in `QUESTIONS.md` until that time.
+- Existing unrelated research files are outside this work.
+- Use synthetic data for development and tests.
+- Native app signing and store publication require separate evidence. A responsive web build alone does not prove native support.
+
+## Agent duties
+
+All delegated agents use GPT-6.1 Sol with extra-high reasoning.
+
+| Agent | Current file ownership | Result |
+| --- | --- | --- |
+| Architect | `ARCHITECTURE.md`, `CONTRACTS.md` | Stack choice, data contract, privacy limits, migration design |
+| Planner | `PRODUCT-PLAN.md`, `DESIGN.md`, `QUESTIONS.md` | User flows, visual rules, release plan, open questions |
+| Platform | `hearth/` build configuration, package files, public assets, scripts; `PLATFORM.md` | Local toolchain, offline shell, mobile packaging configuration |
+| Root | Work coordination, Git operations, this record, integration review | Assign separate code areas after contract agreement; verify results |
+
+## Evidence required
+
+1. Web build runs with no Python service.
+2. Financial calculations use integer cents and exclude card payments from spending.
+3. Import review prevents repeated saves and reports unsupported rows.
+4. Users can edit transactions and categories, plan a month, and delete a selected batch or month.
+5. Backups can be restored and old Hearth backups have a tested migration path.
+6. The selected month persists and matches saved imports.
+7. The monthly report includes all category plans and actual amounts.
+8. Desktop, tablet, and phone layouts pass browser checks and keyboard checks.
+9. Offline behavior and data storage limits are tested and stated clearly.
+10. Native build status, remaining risks, and public release gates are documented.
+
+## Current verified state
+
+The existing v1 app remains in place. No household data has been changed for this work. The new React/TypeScript production web build passes. It needs no Python server. Build tools use the installed npm under `C:/Program Files/nodejs/`; no global repair is needed.
+
+At the first complete check, v2 passed 52 unit tests, 2 offline-shell tests, and 9 browser tests. The browser checks covered legacy restore, local persistence, manual refunds, category edits, 105-row deletion, concurrent tabs, a 200-row import, repeated-import prevention, subcategory creation, and five viewport widths. Offline reload and first-use PDF export also passed without external requests. The v1 baseline passed 28 Python tests and 6 frontend tests.
+
+Visual review found split money amounts on phone cards. The UI owner corrected the layout; the updated measurements are pending. More-action menu overlap and confirmation focus defects were fixed and passed the next browser check.
+
+Native source preparation is in progress. The team is adding durable native storage and native file export. These changes require further tests. Android and iOS device behavior is not yet verified. Keep the app in private development.
+
+The Windows launchers passed start, reuse, and stop checks. The stable v2 address is `http://127.0.0.1:4173/`. Browser storage belongs to that exact origin. A different port or host uses a different store. Automated tests use `127.0.0.1:4174` and synthetic data only.

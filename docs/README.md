@@ -1,5 +1,7 @@
 # Hearth household budget
 
+The new React and TypeScript app is in development in `hearth/`. Start with the [Hearth v2 guide](v2/README.md) for the new app. **Start Hearth.cmd** opens v2 on port 4173. **Start Budget.cmd** opens the existing Python app on port 8765. Each app has separate storage. The instructions below describe the existing Python app.
+
 A private, local household budget app. It imports Chase transaction downloads, provides an editable review, and compares actual activity with your monthly plan.
 
 ## Open the app

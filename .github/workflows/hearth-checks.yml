@@ -1,0 +1,102 @@
+name: Hearth checks
+
+on:
+  push:
+    branches: [main, codex/hearth-v2]
+    paths: ['hearth/**', '.github/workflows/hearth-checks.yml']
+  pull_request:
+    paths: ['hearth/**', '.github/workflows/hearth-checks.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hearth-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web and local data checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: hearth
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm run check:shell
+      - name: Install isolated test browsers
+        run: node node_modules/@playwright/test/cli.js install --with-deps chromium webkit
+      - name: Chromium user flows
+        run: npm run test:e2e
+      - name: WebKit user flows
+        run: npm run test:e2e
+        env:
+          HEARTH_TEST_BROWSER: webkit
+
+  android:
+    name: Android debug compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: hearth
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Use the runner's installed Java and Android SDK
+        run: |
+          test -d "$JAVA_HOME_21_X64"
+          test -d "$ANDROID_HOME/platforms/android-36"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+      - run: npm ci
+      - run: npm run build
+      - run: npm run cap:sync -- android
+      - name: Compile the debug app without release signing
+        working-directory: hearth/android
+        run: bash gradlew --no-daemon assembleDebug
+
+  ios:
+    name: iOS simulator compile
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.0.1.app/Contents/Developer
+    defaults:
+      run:
+        working-directory: hearth
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: xcodebuild -version
+      - run: npm ci
+      - run: npm run build
+      - run: npm run cap:sync -- ios
+      - name: Compile for the simulator without signing
+        run: >-
+          xcodebuild -project ios/App/App.xcodeproj -scheme App
+          -configuration Debug -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build/ios-simulator
+          CODE_SIGNING_ALLOWED=NO build

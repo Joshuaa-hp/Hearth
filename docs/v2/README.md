@@ -1,0 +1,77 @@
+# Hearth v2
+
+Hearth is a local budget app for a monthly review. It imports selected files, helps you check transactions, and compares spending with your plan. The new app uses React and TypeScript. It has no Python service, bank connection, AI service, analytics, or automatic device sync.
+
+The web version is under test. Android and iOS source projects are in development. See [VERIFICATION.md](VERIFICATION.md) for the checks that have passed. Native source files do not prove that an app works on a device.
+
+## Open the new app on this computer
+
+Double-click **Start Hearth.cmd** in the Finances folder. The launcher builds the app and opens `http://127.0.0.1:4173/` in your default browser. It reuses a running Hearth server. Double-click **Stop Hearth.cmd** to stop that server.
+
+Keep using the same address and browser profile. Browser storage belongs to that exact address. A different port, host, or profile has a separate budget.
+
+The old app remains available through **Start Budget.cmd** at port 8765. Its Python database is separate. This work does not change it. The new app starts empty until you create a budget or restore a backup.
+
+## Move an existing Hearth budget
+
+1. Open the old app and export its full JSON backup.
+2. Keep the backup in a private folder outside the repository.
+3. Open the new app and select **Restore a backup**.
+4. Select the JSON file. Check the preview before you confirm replacement.
+5. Check the month, totals, categories, and transactions.
+6. Export a new password-protected backup after your review.
+
+Restore replaces the budget in the new app. It does not merge two budgets. The source file and old app remain unchanged. A CSV export contains transactions only. Use a full JSON backup to move plans, categories, rules, and notes.
+
+## Review a month
+
+1. Select **Budget month**. A new installation starts with the previous month. Later visits use the last selected month.
+2. Select **Import transactions**. Choose the account type and a consistent account nickname. Select a local CSV or supported text PDF. For a PDF, check the statement ending date.
+3. Check the rows, types, categories, dates, amounts, and totals. Card payments are transfers. Card purchases count as spending. A refund reduces spending.
+4. Review every selected flagged row. Use the selection and bulk actions when appropriate. Saving skips source occurrences that are already stored.
+5. Confirm the review and save. The app displays a month from the saved import. Each row belongs to the month of its own date.
+6. Use **Transactions** to correct saved rows or add a manual row. Use selection mode for batch deletion. **Clear this month** includes rows hidden by filters.
+7. Use **Plan** to set income and expense targets. Add categories and one level of subcategories in **Settings**. Archive preserves history. Removing a category from a month sets its target to zero for that month.
+8. Export the monthly PDF and a full backup. The PDF includes planned and actual amounts for all applicable categories. It adds pages when needed.
+
+The budget ending balance is a calculation. It is not a reconciled bank balance. Transfers do not change budget totals. Check ambiguous payment descriptions during import.
+
+## Local data and recovery
+
+The browser stores saved state in IndexedDB, its local database. Hearth also keeps up to 20 prior saves there. This history does not protect against cleared storage or a lost device.
+
+The active browser database is not encrypted by Hearth. A password-protected backup is a separate encrypted file. Keep its password safe. Hearth cannot recover a lost password.
+
+Normal use does not send financial records to a service. Your browser or operating system still controls file selection, downloads, sharing, and device backup settings. A selected export destination can be a cloud folder. Choose the destination yourself.
+
+After the first complete web load, the app can use its cached files offline. Keep a full backup before changing browser profiles or clearing site data. The app cache contains code, fonts, and icons. It does not contain imported statements.
+
+Git stores source code only. It does not move your budget between computers. Use a private backup file for that transfer.
+
+## Development
+
+Install a compatible Node.js runtime, then run these commands from `hearth/`:
+
+```powershell
+npm ci
+npm run build
+npm run test
+npm run check:shell
+npm run test:e2e
+```
+
+The browser tests use synthetic data on port 4174. They do not use the normal app store on port 4173. The default local browser is installed Google Chrome. Set `HEARTH_TEST_BROWSER` to `webkit` or `firefox` only after installing the matching Playwright browser. A WebKit test is a browser-engine check. It is not an iPhone device test.
+
+Package installation needs network access. Normal budget use does not. On this computer, use the bundled npm command in [PLATFORM.md](PLATFORM.md) if the npm command on PATH fails.
+
+## Continue work
+
+- [STATUS.md](STATUS.md): current state and work controls.
+- [PRODUCT-PLAN.md](PRODUCT-PLAN.md): scope and release gates.
+- [ARCHITECTURE.md](ARCHITECTURE.md): technical choices and limits.
+- [CONTRACTS.md](CONTRACTS.md): data and module contracts.
+- [DESIGN.md](DESIGN.md): visual and interaction rules.
+- [VERIFICATION.md](VERIFICATION.md): test evidence and open checks.
+- [QUESTIONS.md](QUESTIONS.md): decisions for Joshua.
+
+Keep all project documents in `docs/`. Keep household files, databases, backups, exports, credentials, and signing keys out of Git.

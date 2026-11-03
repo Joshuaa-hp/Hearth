@@ -1,0 +1,143 @@
+# Hearth v2 platform
+
+## Current result
+
+Hearth v2 uses React, TypeScript, Vite, and Capacitor. The package file pins each direct dependency. The lockfile pins the full package tree.
+
+The web build works on this Windows computer. Android and iOS source projects are prepared. Capacitor can copy the web bundle and register all three native plugins. This is not a native compile or device test.
+
+The Python version stays in `app/`. Its launchers stay available. Hearth v2 does not open or change its database.
+
+## Install and build
+
+Use Node.js 22.12 or later. The current verified runtime is Node 22.12.0 with npm 10.9.0. [Vite requirements](https://vite.dev/guide/) and [Capacitor requirements](https://capacitorjs.com/docs/getting-started/environment-setup) support this runtime.
+
+Run these commands in `hearth/`:
+
+```powershell
+npm ci --registry=https://registry.npmjs.org --no-audit --no-fund
+npm run build
+```
+
+The install command downloads code from the official npm registry. It does not read statement files. Later builds use the installed packages. The app has no AI service, bank connection, analytics, remote font, or remote script.
+
+The npm shim on this computer is broken. Use the installed npm CLI directly when necessary:
+
+```powershell
+$hearthNode = 'C:\Program Files\nodejs\node.exe'
+$hearthNpmCli = 'C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js'
+& $hearthNode $hearthNpmCli ci --registry=https://registry.npmjs.org --no-audit --no-fund
+& $hearthNode $hearthNpmCli run build
+```
+
+These commands do not change a global Node or npm installation. The build has no nested npm command. It copies local PDF.js support files, creates license notices, builds the app, and creates its offline shell.
+
+## Start and stop
+
+Open `Start Hearth.cmd` from the workspace root. It builds the app. It starts a hidden static server at `http://127.0.0.1:4173/`. It opens the default browser. It shows install instructions if project packages are missing. It never downloads packages without a separate install command.
+
+Use `Stop Hearth.cmd` to stop the server. The stop command checks the executable, project path, server arguments, and process creation time. It does not stop a process that fails those checks. Logs and the process record are under ignored `data/` files.
+
+For a check that must not open a browser:
+
+```powershell
+.\Start-Hearth.ps1 -NoBrowser
+.\Stop-Hearth.ps1
+```
+
+A second start reuses the verified server. Stop the server before starting a new build. Close old Hearth tabs after an app update so the new offline shell can activate.
+
+Keep the same browser and URL for the same budget. Browser storage belongs to its origin. An origin is the protocol, host, and port. `127.0.0.1:4173`, `localhost:4173`, development port 5173, and test port 4174 use separate records. Export a backup before changing the origin or clearing site data.
+
+## Offline behavior
+
+Visit the production app once while the local server runs. Its service worker saves only an exact list of built app files. The list includes code, icons, fonts, PDF.js support files, and license notices. It does not include statements, database records, API responses, CSV exports, PDF reports, or backups.
+
+The worker serves only same-origin GET requests for those files. It does not add runtime requests to the cache. It never caches POST requests. Old shell caches are removed when the next shell activates. Budget records use the storage adapter, separately from the shell cache.
+
+Native bundles contain their own web files. They skip service-worker registration. They do not load a development server or remote app URL.
+
+## Imports and reports
+
+CSV and PDF parsing run on the device. A parsed result is a draft. It does not save records. The user must review transaction types, categories, possible duplicates, and selected rows before commit.
+
+CSV parsing accepts quoted fields, quoted line breaks, UTF-8, Windows-1252, and empty trailing Chase fields. It rejects nonempty surplus fields and invalid rows. It uses integer cents. It does not round amounts. Ambiguous transfer text stays in the totals and gets a review notice.
+
+PDF.js uses a local worker and local font, character-map, and decoder files. Imports are limited to 20 MB and 100 PDF pages. OCR is not included. PDF row extraction can be incomplete. Supported Chase card summaries are checked independently. A mismatch blocks that draft. Other PDFs require a manual comparison with statement totals.
+
+Reports use the saved month only. Refunds reduce spending. Transfers stay outside income and spending. CSV exports use full category paths and protect spreadsheet formula cells. PDF reports include full category names, group totals, zero targets, and progress bars. Long names wrap and continue on later pages.
+
+PDF reports use local Noto Sans fonts. Accented Latin, Greek, and Cyrillic names have test coverage. If the font lacks a required character, the PDF export gives an error. It does not silently replace that name. CSV keeps Unicode text.
+
+## Native storage and file export
+
+Native builds use the SQLite adapter. Web builds use IndexedDB. The native active database is not encrypted by Hearth. Password-encrypted backup files are a separate feature. Native installation, browser storage, and another device do not share one budget automatically.
+
+The native database path is `Library/CapacitorDatabase` on iOS. Android disables automatic cloud backup and device transfer for app files, databases, preferences, and external app files. It also disables cleartext traffic and removes the INTERNET permission.
+
+On iOS, startup sets and reads back the OS backup-exclusion flag for the app Library, Documents, and database folders. The budget does not start if that step fails. The cache is temporary OS storage. These source controls still need device and restore tests. They do not control a copy that a user deliberately exports.
+
+The native export adapter uses the official [Filesystem API](https://capacitorjs.com/docs/apis/filesystem) and [Share API](https://capacitorjs.com/docs/apis/share). It writes a temporary file into private cache. The system dialog lets the user choose a destination. The user controls that destination and any cloud or messaging app selected there. Hearth does not upload the file itself.
+
+Cancellation removes the temporary copy and does not mark a backup complete. iOS removes the copy after its share completion callback. Android keeps the copy for five minutes after the chooser closes. Android does not report when the receiving app finishes reading. A persisted expiry marker preserves this interval across a restart. Startup and new-export sweeps remove expired app export folders. A crash during an unfinished export uses a bounded expiry from creation. The app reports cleanup failures. Real device tests must confirm this interval before release.
+
+The Android file provider exposes only `cache/hearth-exports/`. It does not expose general device storage. A share result without an identified Android receiver is treated as unconfirmed. It does not mark a backup complete.
+
+## Native project commands
+
+The repository contains `hearth/android/` and `hearth/ios/`. Capacitor uses `capacitor.config.json`. JSON avoids a TypeScript 7 compiler API conflict in the CLI on Node 22.12.
+
+After a web build, run:
+
+```powershell
+npm run cap:sync
+```
+
+`cap sync` copies the built files and updates plugin bindings. It does not compile an app. The iOS project uses Swift Package Manager. Capacitor manages `ios/App/CapApp-SPM/Package.swift`; do not edit its dependency list by hand. [Native workflow](https://capacitorjs.com/docs/basics/workflow).
+
+Android source requires JDK 21, Android SDK 36, Gradle 8.14.3, and Android Gradle Plugin 8.13.0. It targets SDK 36 and supports API 24 or later. This computer has SDKs 31, 33, 34, and 35 under `C:\Program Files (x86)\Android\android-sdk`. Its newest located JDK is 17.0.14. JDK 21, SDK 36, and a cached Gradle distribution were not found. No SDK install or license acceptance was performed.
+
+iOS requires macOS and Xcode 26 or later for Capacitor 8. The project supports iOS 15 or later. Xcode is not available on this Windows computer. [iOS setup](https://capacitorjs.com/docs/ios).
+
+On a prepared Android build machine:
+
+```powershell
+Set-Location android
+.\gradlew.bat assembleDebug
+```
+
+The first native build can download Gradle, Android libraries, and Swift packages. These are build dependencies. Native build downloads do not include household records.
+
+## Verification commands
+
+Run these checks separately from `hearth/`:
+
+```powershell
+npm run typecheck
+npm test
+npm run check:shell
+npm run check:native
+npm run check:launcher
+npm run build
+npm run test:e2e
+```
+
+The shell and native configuration checks use Node's test runner. Unit tests use Vitest. Browser tests use Playwright and test origin `127.0.0.1:4174`. Launcher identity checks use Windows PowerShell. Those checks do not prove native runtime behavior.
+
+The icon PNGs are rendered from the local SVG. `npm run icons` recreates them with installed headless Chrome. It does not load budget records. The web manifest has 192-pixel and 512-pixel PNG fallbacks plus SVG icons. An Apple touch icon is included.
+
+## Licenses and release gates
+
+The build creates `THIRD_PARTY_NOTICES.txt` from installed production package licenses. It includes optional production paths, so it can list more packages than a particular browser session loads. PDF.js and font licenses are also kept beside their local assets.
+
+Noto Sans files come from the official [Noto repository](https://github.com/notofonts/noto-fonts). They use SIL Open Font License 1.1. The full notice is in `public/fonts/OFL.txt`. SHA-256:
+
+```text
+NotoSans-Regular.ttf B85C38ECEA8A7CFB39C24E395A4007474FA5A4FC864F6EE33309EB4948D232D5
+NotoSans-Bold.ttf    C976E4B1B99EDC88775377FCC21692CA4BFA46B6D6CA6522BFDA505B28FF9D6A
+OFL.txt             0DAB92D0544F7B233403F14B84A663BDBFA746982EDA629E7F4F9FFE1B036FEB
+```
+
+Before a native release, compile each target. Then test file picking, PDF workers, fonts, SQLite save/recovery, app restarts, force-stop, device lock, low storage, canceled shares, delayed file readers, backup exclusions, and restoration on real devices. Check keyboard and safe-area behavior. Check the merged Android manifest and packaged iOS privacy manifest.
+
+The SQLite plugin includes SQLCipher even when the active database is not encrypted. Its [maintainer instructions](https://github.com/capacitor-community/sqlite) require an encryption declaration review before store distribution. Preserve all required native dependency notices. Complete store privacy and signing checks before publishing. Signing and publication are outside this work.

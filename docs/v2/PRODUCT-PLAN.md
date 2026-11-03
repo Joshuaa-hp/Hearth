@@ -1,0 +1,96 @@
+# Hearth v2 product plan
+
+Status: implementation plan. This file does not certify a released app.
+
+## Product promise
+
+Hearth helps a household import transactions, check them, and plan one month at a time. It keeps the green and cream Hearth identity. It uses clear type, space, and a small set of actions.
+
+The app has no AI, bank connection, hosted budget service, or automatic device sync. Users choose the files they import. Users can export their data without an account.
+
+## First working version
+
+Use one responsive app for phone, tablet, and desktop. Prepare native iOS and Android shells from the same source. A working browser build does not prove that either native build works.
+
+| Area | First version |
+| --- | --- |
+| First open | Start an empty budget or restore a Hearth backup. Do not add sample transactions to saved data. |
+| Month | Month selector, spending left, recorded income, net spending, and category progress. |
+| Transactions | Search, filter, add, edit, assign a category, and delete a selected batch. |
+| Import | Choose a local CSV or supported text PDF, review every candidate, then save once. |
+| Plan | Income and expense targets, starting balance, two category levels, and copy previous targets. |
+| Settings | Categories, merchant rules, backup, restore, and clear storage information. |
+| Exports | Monthly summary PDF, monthly transaction CSV, and a full versioned backup. |
+| Recovery | Validate before replacement. Retain the prior state when storage permits. Explain its limits. |
+
+Do not add investment, debt forecasting, receipt capture, OCR, recurring payment reminders, split transactions, multi-currency, or sync to this version. Do not replace the existing app or change its budget data during development.
+
+## Core rules
+
+- Store money as integer cents. Reject invalid amounts and invalid calendar dates.
+- Keep income, expense, refund, and transfer as distinct types.
+- Refunds reduce expense totals. Transfers and card payments do not affect budget income or spending.
+- Keep uncategorized activity in totals. Give it a visible review action.
+- Use each row's date to choose its month. Explain imports that span months before save.
+- Do not remove legitimate repeated source occurrences. Do not save an already stored source occurrence twice.
+- Category parent totals include their general row and children once.
+- Archive preserves history. Remove from month changes that month only.
+- The budget balance is a calculation. It is not a reconciled bank balance.
+
+## Delivery stages
+
+1. Freeze data and module contracts. Build the screen shell and empty states.
+2. Complete local saves, transaction edits, category hierarchy, and monthly targets.
+3. Connect local parsing, review, duplicate checks, and guarded import save.
+4. Connect backup, validated restore, CSV, and monthly report output.
+5. Test with synthetic data at phone, tablet, and desktop widths. Record results and limits in [VERIFICATION.md](VERIFICATION.md).
+6. Prepare native projects. Build and test each native platform on the required toolchain before claiming support.
+
+Stop feature work before the final verification period. Fix failed checks first. Report unfinished checks as unfinished.
+
+## Acceptance targets
+
+- A new user can add a manual transaction in at most three screen changes from first open.
+- A returning user can reach import review in two actions from Month, apart from the OS file picker.
+- No page requires horizontal scrolling at 360, 390, 768, 1024, or 1440 CSS pixels.
+- Body text and form controls use at least 16 CSS pixels. Supporting labels use at least 14 pixels.
+- Primary touch targets have at least 48 by 48 CSS pixels. Focus is visible.
+- A 200-row synthetic import can be reviewed, edited, saved, and reopened without row loss.
+- Changing a review category keeps the list position and the other unsaved edits.
+- Rapid save presses create one saved result.
+- A backup round trip preserves transactions, categories, plans, rules, notes, and supported settings.
+- A failed save or restore does not display a success message.
+- Closing and reopening the app preserves saved data on the tested storage platform.
+
+These are release criteria. Mark each as passed only after a test.
+
+## Privacy text
+
+Use this wording when it matches the implemented storage adapter:
+
+> Your budget stays in this app on this device. Hearth has no bank connection, AI service, analytics, or automatic device sync. Export a backup to move or protect your budget.
+
+For the browser, add:
+
+> This browser stores your budget. Clearing site data, using private browsing, or losing this device can remove it. A backup is a separate file that you must keep in a safe place.
+
+For the native app, add after device testing:
+
+> Removing the app or losing this device can remove your budget. Device backup settings may also affect app data.
+
+Do not say that app data is encrypted unless an implemented feature and its test prove that claim. An encrypted backup does not prove that active storage is encrypted. Do not claim that a file has reached a safe backup location. The user controls the OS save or share action.
+
+## Public release gates
+
+Keep development private until all gates pass:
+
+- Finish the acceptance checks and the native device checks. Check offline opening, file selection, PDF handling, safe areas, keyboard, and large text.
+- Test backup restore after a fresh install. Test storage failure and app update recovery.
+- Inspect all shipped code and assets for private household data. Include no statements, database, private seed, or real transaction fixture.
+- Review dependency licenses and security updates. Keep all runtime fonts, PDF workers, and icons in the app bundle.
+- Publish a precise privacy policy and store disclosures. Check platform rules at submission time.
+- Choose an app identifier, support contact, store listing, icon, screenshots, and owner for signing credentials.
+- Build iOS with the supported macOS and Xcode toolchain. App Store or TestFlight distribution needs the correct Apple developer team and signing assets. See [Capacitor setup](https://capacitorjs.com/docs/getting-started/environment-setup) and [Apple distribution preparation](https://developer.apple.com/documentation/xcode/preparing-your-app-for-distribution).
+- Build Android with the supported Android Studio, SDK, and Java toolchain. Protect the release signing key. A release must be signed. See [Android release preparation](https://developer.android.com/studio/publish/preparing).
+
+The overnight result can be a tested local web build and native source preparation. Do not label it as a signed, device-tested, store-ready release without that evidence.

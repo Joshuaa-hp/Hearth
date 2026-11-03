@@ -1,0 +1,109 @@
+# Hearth v2 interface design
+
+Status: implementation specification. See [PRODUCT-PLAN.md](PRODUCT-PLAN.md) for scope.
+
+## Navigation and shell
+
+Use four main destinations: **Month**, **Transactions**, **Plan**, and **Settings**. Import is a primary action. It is not a fifth destination. Keep the active month in the page header. Use the same month for all three budget screens.
+
+On phones, use a fixed bottom bar with an icon and visible text for all four destinations. Add bottom space for the bar and the device safe area. On wider screens, use a 216-pixel side rail. At 768 pixels, permit a compact rail only when content still fits. Main content must not sit beneath navigation.
+
+Use one main heading per page. Use a short subtitle only when it explains a task. Do not repeat slogans, breadcrumbs, privacy notes, or lengthy rules on every page. Put detail behind labelled help or in Settings.
+
+## Brand and type
+
+| Token | Value or rule |
+| --- | --- |
+| Page | Warm cream `#F7F5EF` |
+| Surface | White `#FFFFFF` |
+| Main green | `#285D4F` |
+| Dark ink | `#203C32` |
+| Secondary text | `#52675D` |
+| Border | `#DCE3D9` |
+| Soft green | `#E8EFE3` |
+| Caution | Dark brown text on pale amber |
+| Error | Dark red text with an error label |
+| Heading face | Local Georgia or a system serif |
+| Body face | System sans serif. No font download. |
+| Body and controls | 16px minimum; 1.5 line height for body copy |
+| Supporting text | 14px minimum; never use it for a main control |
+| Page heading | 32px phone; 40px desktop; regular serif weight |
+| Amount | Tabular numerals; do not rely on color for the type |
+| Spacing | 4, 8, 12, 16, 24, 32, 48px |
+| Card | 16px phone padding; 24px desktop padding; 16px radius |
+| Controls | 48px minimum height; explicit text labels |
+
+Check the final text and background combinations for contrast. Do not infer compliance from this token table. Use a clear 3px focus outline. Respect reduced motion. Do not add decorative animation.
+
+## First open
+
+Show a quiet welcome card with the Hearth mark and a single short explanation. Primary: **Start my budget**. Secondary: **Restore a backup**. Show the local storage warning before either path saves data. Offer no sign-in or account-number field.
+
+Start opens the previous calendar month with zero amounts and generic categories. Remember the last selected month after that. It does not invent household targets. The empty Month screen has **Import transactions** as its primary action and **Add a transaction** as its secondary action. Put **Set monthly targets** near the empty plan state.
+
+A sample preview is optional. It must say **Sample budget** on every screen. Keep its data in memory. Never copy it to a real budget without a separate explicit action.
+
+## Month
+
+Show three figures: **Spending left**, **Income**, and **Net spending**. Explain the spending-left calculation in a help disclosure. Keep the full budget-balance calculation below a **Month details** disclosure.
+
+Show top-level expense groups as readable progress rows. Each row has name, spent, planned, and remaining or over amount. A zero target says **No target**. Refund totals can be negative. Bars use labels as well as color. Group expansion shows general and child rows.
+
+Show one category warning when rows need a category. Its action opens Transactions with that filter. Show at most five recent transactions. Put **Monthly report** in a secondary action menu or low-priority row. Avoid a panel for each formula or instruction.
+
+## Transactions
+
+Primary action: **Add transaction**. Put **Import file** next to it as a secondary action. Search is full width on a phone. A labelled filter covers all activity, needs category, income, expense, refund, and transfer.
+
+Phone rows are cards or stacked list rows. Show description and amount first. Show date, category, and account below. Open Edit from a labelled button or the description. Do not squeeze a desktop table onto a phone. Desktop can use a table with a dedicated amount column.
+
+The add/edit form uses date, positive amount, description, type, category, account nickname, and optional note. Type choices are Expense, Income, Refund, and Transfer / payment. Explain refunds and transfers beside the type field. Show no category control for transfers. Keep invalid fields and entered values visible after an error.
+
+Selection begins with **Select transactions**. In selection mode, show checkboxes, the selected count, **Select all filtered**, **Clear**, and **Delete selected**. Keep selection within the active month. Count hidden selections and say **N selected, including X hidden** when needed. Changing month clears selection.
+
+Deletion confirmation states the exact count, month, and scope. Confirm uses **Delete N transactions**, not Continue. Cancel receives initial focus. Put **Clear this month** inside a danger disclosure in Settings or the Transactions action menu. It must say that filters do not limit it. Keep the plan, rules, and categories. Use local recovery when available. Do not promise an undo after app storage is lost.
+
+## Import: file, review, save
+
+Use a visible three-step indicator: **1 File**, **2 Review**, **3 Saved**. Keep selected file contents local. At File, request account nickname and account type. Show statement ending date only for PDF when needed. File picker text states supported formats and limits. **Review file** is the sole primary action.
+
+At Review, show filename, row count, date range, selected count, income total, net spending total, and transfer count. Keep these compact. Show parser warnings before the rows. Unsupported or malformed data must not look ready to save. Put raw extracted text in a closed disclosure.
+
+Default to new rows. Saved duplicates start excluded. Explain the reason on each flagged row. A possible match is a warning, not proof. Allow legitimate repeated rows when their source occurrence differs.
+
+Review filters: **All**, **Needs attention**, and **Selected**. Keep row controls stable when changing category. Bulk category assignment affects selected compatible types only. Its summary states how many rows changed. Do not silently apply an expense category to income.
+
+Each mobile review row shows include checkbox, description, amount, date, type, category, and status. A labelled **Edit details** disclosure holds account and source details. A desktop table can show editable fields directly. Review each flagged selected row before save. Missing categories can remain only with an explicit warning; the totals still include them.
+
+Place a sticky review footer above the bottom navigation. Show selected count and **Save N transactions**. Before save, show the affected months and a review confirmation. Disable save for invalid rows, unresolved required warnings, or an active save. Retain the draft after a failed save. Do not discard a draft when switching the review filter.
+
+After success, show added and skipped counts. Open an imported month. Keep the current month if it was in the import; otherwise use the latest imported month. Link to Transactions. Do not state that a PDF was reconciled unless the parser checked all required totals.
+
+## Plan and categories
+
+Primary action: **Save plan**. Show unsaved state next to it. Put **Copy previous targets** in a secondary action. Confirm replacement if this month has edits. Keep starting balance separate and explicit. Copying targets must not imply that the starting balance is correct.
+
+Show Expenses and Income as separate sections. Use expandable top-level groups. Each group total is read-only. Editable rows are **General** and each subcategory. A category without children has one editable target row. Sum each target once.
+
+An overflow action can remove a row from this month. Zero the target and retain its actual activity. Show rows with actual activity even when removed or archived. Link **Manage categories** to Settings. Category management supports name, type, parent, and archive. Limit hierarchy to two same-type levels. Do not hide history after archive.
+
+## Reports, backup, and restore
+
+The monthly PDF uses saved data for the selected month. It includes summary, all income and expense categories, planned and actual amounts, and category paths. Mark overspending in text. Paginate instead of cutting off long names or added categories. CSV contains each saved transaction for that month.
+
+Settings has one **Your data** section with **Export backup**, **Restore backup**, and a short storage explanation. Show the last successful backup request time as a reminder only. The app cannot verify where the user kept the file. Give a full backup a distinct label from the monthly report.
+
+Restore first validates and previews version, month range, and transaction count. Say that restore replaces the current budget. Recommend exporting the current budget first. A password field appears only for encrypted backups. Never persist a backup password. Reject wrong passwords, damaged files, and unsupported versions before replacement.
+
+## Access and state checks
+
+- All icon buttons have accessible names. Main navigation exposes the current page.
+- Each input has a visible label. Errors link to their field and use an alert region.
+- Dialogs trap focus, support Escape, and return focus to the initiating control.
+- Status messages announce save results without moving focus on every category edit.
+- Keyboard users can finish the import and edit flows. Pointer users do not need hover.
+- At 200% zoom, content reflows. At 360px width, controls and long names wrap.
+- A sticky footer does not cover the last row, focused control, or keyboard input.
+- Loading, empty, error, unsaved, saving, and saved states use clear text.
+
+Use [VERIFICATION.md](VERIFICATION.md) to record evidence. A design target is not a completed test.
