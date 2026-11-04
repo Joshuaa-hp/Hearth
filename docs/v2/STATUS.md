@@ -1,10 +1,10 @@
 # Hearth v2 work record
 
-Date: November 3, 2026. Time zone: America/Los_Angeles.
+Date: November 4, 2026. Time zone: America/Los_Angeles.
 
 ## Current checkpoint
 
-Foundation verification finished on November 3 at about 8:02 a.m. The tested code and test checkpoint is `4c5c947` on `codex/hearth-v2`. Run `41666041473` is complete and successful. Its web, Android, and iOS jobs all pass. The iOS job required one retry after a launch timeout before any app test started. Later changes only update these handoff records.
+Foundation verification finished on November 3 at about 8:02 a.m. The foundation code and test checkpoint is `4c5c947` on `codex/hearth-v2`. Run `41666041473` is complete and successful. Its web, Android, and iOS jobs all pass. The iOS job required one retry after a launch timeout before any app test started. The November 4 UI update has separate local checks below.
 
 - Repository: [Joshuaa-hp/Hearth](https://github.com/Joshuaa-hp/Hearth). The rename was verified. The repository is private.
 - Draft pull request: [Hearth v2 foundation](https://github.com/Joshuaa-hp/Hearth/pull/2), created by `Joshuaa-hp`.
@@ -12,6 +12,17 @@ Foundation verification finished on November 3 at about 8:02 a.m. The tested cod
 - Main still contains the existing app. The new app is in `hearth/`. The existing app and household data remain unchanged.
 - All project records are under `docs/`. Current v2 instructions start in [README.md](README.md).
 - Joshua's morning answers and follow-up sharing request are recorded in [QUESTIONS.md](QUESTIONS.md). He confirmed optional household invitations, relative iPhone/iPad test targets, and no bank integrations. Security terms and uploaded-file formats are clarified there.
+
+## November 4 plan and sidebar update
+
+- Plan now shows editable targets only for categories without subcategories. Parent groups no longer show a General input. Both expense and income groups follow this rule.
+- Existing parent targets and direct transactions remain in storage and totals. Nonzero prior amounts appear in a note. The user can explicitly clear a prior target and save that month's plan. No category, transaction, rule, other month, or template is automatically removed or migrated.
+- The sidebar again displays the original phrase: "A little time here. More time together." Short desktop windows can scroll the sidebar. Phone navigation stays fixed at the bottom.
+- The README explains **Backup & data**. It opens Settings. Full backup export is manual. Restore replaces saved data only after confirmation.
+- The production build and formatting checks pass. Eight selected flows pass in Chrome and eight in WebKit. These include the two new plan regressions, full backup comparisons, reload, stale-save protection, existing accounting, and layout checks. A separate Chrome visual check covered a 1024 by 600 window and a 390-pixel phone layout.
+- Tests used synthetic budgets in isolated browser contexts. The normal budget store was not opened or changed. The first sandboxed Chrome test preview needed manual cleanup after all checks passed. The final runs used normal Windows process permissions and kept the test server separate from the app on port 4173.
+
+These changes do not add household sharing, change storage format, or prove new native-device behavior. Native foundation evidence remains the November 3 record.
 
 ## Next planning track
 

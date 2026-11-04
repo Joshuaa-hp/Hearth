@@ -244,6 +244,7 @@ small,
   border-right: 1px solid var(--line);
   background: #edf1e7;
   z-index: 20;
+  overflow-y: auto;
 }
 .brand {
   display: flex;
@@ -302,6 +303,13 @@ small,
 }
 .sidebar-foot svg {
   width: 18px;
+}
+.sidebar-phrase {
+  grid-column: 1 / -1;
+  margin: 12px 0;
+  font-family: Georgia, serif;
+  font-size: 17px;
+  line-height: 1.6;
 }
 .sidebar-foot button {
   grid-column: 2;
@@ -1018,6 +1026,16 @@ summary {
 .plan-member-list {
   min-width: 0;
 }
+.plan-parent-history {
+  padding-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+.plan-parent-history p {
+  margin: 0 0 8px;
+}
+.plan-parent-history button {
+  margin-bottom: 8px;
+}
 .plan-row {
   display: grid;
   grid-template-columns: minmax(80px, 1fr) 120px 90px 48px;
@@ -1667,6 +1685,9 @@ pre {
     padding-left: 4px;
     column-gap: 5px;
   }
+  .sidebar-phrase {
+    font-size: 16px;
+  }
   .page-title {
     align-items: flex-start;
   }
@@ -1757,6 +1778,7 @@ pre {
     border-top: 1px solid var(--line);
     background: #fffefa;
     padding: 0 8px env(safe-area-inset-bottom);
+    overflow: visible;
   }
   .sidebar .brand,
   .sidebar-foot {

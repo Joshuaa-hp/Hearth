@@ -486,6 +486,11 @@ export default function App() {
             <div className="sidebar-foot">
               <Icon name="shield" />
               <span>Stored on this device</span>
+              <p className="sidebar-phrase">
+                A little time here.
+                <br />
+                More time together.
+              </p>
               <button onClick={() => go('settings')}>Backup & data</button>
             </div>
           </aside>

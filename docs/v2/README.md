@@ -36,6 +36,10 @@ Restore replaces the budget in the new app. It does not merge two budgets. The s
 
 The budget ending balance is a calculation. It is not a reconciled bank balance. Transfers do not change budget totals. Check ambiguous payment descriptions during import.
 
+In Plan, a category with subcategories has a group total and editable subcategory targets. It has no General target input. A category without subcategories keeps its own target input. Previously saved parent targets and direct transactions remain included in the totals. A note shows these prior amounts. **Clear prior target** changes only that month's parent target when you save the plan. It does not remove the category or its transactions.
+
+**Backup & data** opens Settings. **Export backup** saves every month, transaction, category, plan, rule, and note to a file. Password protection is enabled by default. **Restore backup** previews a file and replaces the current budget only after confirmation. Opening Settings does not reset or automatically back up the budget.
+
 ## Local data and recovery
 
 The browser stores saved state in IndexedDB, its local database. Hearth also keeps up to 20 prior saves there. This history does not protect against cleared storage or a lost device.

@@ -80,6 +80,10 @@ export function PlanView({
   const expenses = state.categories
     .filter((c) => c.kind === 'expense')
     .reduce((sum, c) => sum + safeValue(c.id), 0);
+  const parentIds = new Set(state.categories.flatMap((c) => (c.parent ? [c.parent] : [])));
+  const removedCategories = state.categories.filter(
+    (c) => excluded.includes(c.id) && !c.archived && !parentIds.has(c.id),
+  );
   return (
     <>
       <fieldset className="busy-fields" disabled={busy}>
@@ -134,6 +138,7 @@ export function PlanView({
                     parent,
                     ...state.categories.filter((c) => c.parent === parent.id),
                   ];
+                  const hasChildren = parentIds.has(parent.id);
                   const visible = members.filter(
                     (c) =>
                       (!c.archived && !excluded.includes(c.id)) ||
@@ -146,54 +151,54 @@ export function PlanView({
                       0,
                     ),
                     target = members.reduce((sum, c) => sum + safeValue(c.id), 0);
+                  const priorTarget = safeValue(parent.id),
+                    directActual = categoryActual(state, parent.id, month);
                   const rows = (
                     <div className="plan-member-list">
-                      {visible.map((category) => (
-                        <div className="plan-row" key={category.id}>
-                          <div className="plan-label">
-                            <strong>
-                              {category.id === parent.id && members.length > 1
-                                ? 'General'
-                                : category.name}
-                            </strong>
-                            {category.archived && <span className="small muted">Archived</span>}
-                            {excluded.includes(category.id) && (
-                              <span className="small muted">Outside this plan</span>
+                      {visible
+                        .filter((c) => !hasChildren || c.id !== parent.id)
+                        .map((category) => (
+                          <div className="plan-row" key={category.id}>
+                            <div className="plan-label">
+                              <strong>{category.name}</strong>
+                              {category.archived && <span className="small muted">Archived</span>}
+                              {excluded.includes(category.id) && (
+                                <span className="small muted">Outside this plan</span>
+                              )}
+                            </div>
+                            <label className="target-field">
+                              <span className="sr-only">{category.name} target in dollars</span>
+                              <span aria-hidden="true">$</span>
+                              <input
+                                aria-label={`${category.name} target in dollars`}
+                                inputMode="decimal"
+                                value={targets[category.id] || '0.00'}
+                                disabled={excluded.includes(category.id) || category.archived}
+                                onChange={(e) => update(category.id, e.target.value)}
+                              />
+                            </label>
+                            <span className="plan-actual">
+                              {formatMoney(categoryActual(state, category.id, month))}
+                              <small>actual</small>
+                            </span>
+                            {!excluded.includes(category.id) && !category.archived && (
+                              <button
+                                className="icon-button remove-plan"
+                                title={`Remove ${category.name} from this month`}
+                                aria-label={`Remove ${category.name} from this month`}
+                                onClick={() => {
+                                  setExcluded((value) => [...value, category.id]);
+                                  update(category.id, '0.00');
+                                }}
+                              >
+                                −
+                              </button>
                             )}
                           </div>
-                          <label className="target-field">
-                            <span className="sr-only">{category.name} target in dollars</span>
-                            <span aria-hidden="true">$</span>
-                            <input
-                              aria-label={`${category.name} target in dollars`}
-                              inputMode="decimal"
-                              value={targets[category.id] || '0.00'}
-                              disabled={excluded.includes(category.id) || category.archived}
-                              onChange={(e) => update(category.id, e.target.value)}
-                            />
-                          </label>
-                          <span className="plan-actual">
-                            {formatMoney(categoryActual(state, category.id, month))}
-                            <small>actual</small>
-                          </span>
-                          {!excluded.includes(category.id) && !category.archived && (
-                            <button
-                              className="icon-button remove-plan"
-                              title={`Remove ${category.name} from this month`}
-                              aria-label={`Remove ${category.name} from this month`}
-                              onClick={() => {
-                                setExcluded((value) => [...value, category.id]);
-                                update(category.id, '0.00');
-                              }}
-                            >
-                              −
-                            </button>
-                          )}
-                        </div>
-                      ))}
+                        ))}
                     </div>
                   );
-                  return members.length > 1 ? (
+                  return hasChildren ? (
                     <details className="plan-group" key={parent.id} open>
                       <summary>
                         <strong>{parent.name}</strong>
@@ -202,6 +207,33 @@ export function PlanView({
                           <small>actual</small>
                         </span>
                       </summary>
+                      {(priorTarget !== 0 || directActual !== 0) && (
+                        <div className="plan-parent-history small muted">
+                          {priorTarget !== 0 && (
+                            <div>
+                              <p>
+                                A prior target of {formatMoney(priorTarget)} is saved directly under{' '}
+                                {parent.name}. It is still included in this total. You can assign it
+                                to subcategories, then clear the prior target.
+                              </p>
+                              {!parent.archived && (
+                                <button
+                                  aria-label={`Clear prior target for ${parent.name}`}
+                                  onClick={() => update(parent.id, '0.00')}
+                                >
+                                  Clear prior target
+                                </button>
+                              )}
+                            </div>
+                          )}
+                          {directActual !== 0 && (
+                            <p>
+                              Includes {formatMoney(directActual)} recorded directly under{' '}
+                              {parent.name}. Saved transactions are kept.
+                            </p>
+                          )}
+                        </div>
+                      )}
                       {rows}
                     </details>
                   ) : (
@@ -210,14 +242,12 @@ export function PlanView({
                     </div>
                   );
                 })}
-              {state.categories.some(
-                (c) => c.kind === kind && excluded.includes(c.id) && !c.archived,
-              ) && (
+              {removedCategories.some((c) => c.kind === kind) && (
                 <details className="removed-categories">
                   <summary>Add a removed category</summary>
                   <div className="actions">
-                    {state.categories
-                      .filter((c) => c.kind === kind && excluded.includes(c.id) && !c.archived)
+                    {removedCategories
+                      .filter((c) => c.kind === kind)
                       .map((c) => (
                         <button
                           key={c.id}
@@ -256,8 +286,8 @@ export function PlanView({
           </label>
         </section>
         <p className="small muted">
-          Group totals include General and subcategories once. Removed categories with actual
-          spending remain visible.
+          Group totals count each amount once. Removed categories with actual spending remain
+          visible.
         </p>
       </fieldset>
       {copying && (
