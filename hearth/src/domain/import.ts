@@ -1,5 +1,12 @@
 import type { StatementPreview } from '../import/types';
-import type { BudgetState, ImportDraft, ImportDraftRow, Transaction } from './types';
+import type {
+  BudgetState,
+  ImportDraft,
+  ImportDraftRow,
+  ImportIssue,
+  ImportSource,
+  Transaction,
+} from './types';
 import { casefold, sourceText, sourceTrim } from './casefold';
 import { text, validTimestamp, validateState, ValidationError } from './validation';
 
@@ -54,6 +61,60 @@ function dateDay(date: string): number {
   return Math.floor(Date.parse(`${date}T12:00:00Z`) / 86_400_000);
 }
 
+function issueIdentity(row: ImportDraftRow): string {
+  return JSON.stringify([row.date, row.description, row.cents, row.kind, row.account]);
+}
+
+export function unresolvedImportIssues(row: ImportDraftRow): ImportIssue[] {
+  return row.issues.filter(
+    (issue) =>
+      issue.resolution?.identity !== issueIdentity(row) ||
+      issue.resolution.choice !== (issue.kind === 'duplicate' ? 'keep-separate' : 'use-type'),
+  );
+}
+
+export function resolveImportIssue(row: ImportDraftRow, kind: ImportIssue['kind']): ImportDraftRow {
+  return {
+    ...row,
+    issues: row.issues.map((issue) =>
+      issue.kind === kind
+        ? {
+            ...issue,
+            resolution: {
+              choice: kind === 'duplicate' ? 'keep-separate' : 'use-type',
+              identity: issueIdentity(row),
+            },
+          }
+        : issue,
+    ),
+  };
+}
+
+function originalValues(row: ImportSource): ImportSource {
+  return Object.freeze({
+    date: row.date,
+    description: row.description,
+    cents: row.cents,
+    kind: row.kind,
+    ...(row.rawText !== undefined ? { rawText: row.rawText } : {}),
+    ...(row.sourceLine !== undefined ? { sourceLine: row.sourceLine } : {}),
+  });
+}
+
+function transactionValues(row: ImportDraftRow): Transaction {
+  return {
+    id: row.id,
+    date: row.date,
+    description: row.description,
+    cents: row.cents,
+    kind: row.kind,
+    account: row.account,
+    category: row.category,
+    note: row.note,
+    fingerprint: row.fingerprint,
+  };
+}
+
 export async function prepareImport(
   state: BudgetState,
   preview: StatementPreview,
@@ -69,6 +130,22 @@ export async function prepareImport(
   const candidates = preview.rows.map((row) => ({ ...row, account }));
   const exactCounts = new Map<string, number>();
   const similarCounts = new Map<string, number>();
+  const candidateGroups = new Map<string, number[]>();
+  const knownGroups = new Map<string, Transaction[]>();
+  function addToGroup<T>(groups: Map<string, T[]>, key: string, value: T) {
+    const values = groups.get(key) ?? [];
+    // Only the first few source examples are shown. Detection uses the full counts below.
+    if (values.length < 6) values.push(value);
+    groups.set(key, values);
+  }
+  candidates.forEach((row, index) => {
+    addToGroup(candidateGroups, sourceSignature(row), index);
+    addToGroup(candidateGroups, similarKey(row), index);
+  });
+  for (const saved of state.transactions) {
+    addToGroup(knownGroups, similarKey(saved), saved);
+    addToGroup(knownGroups, `${possibleMatchKey(saved)}:${dateDay(saved.date)}`, saved);
+  }
   for (const row of candidates) {
     const signature = sourceSignature(row);
     exactCounts.set(signature, (exactCounts.get(signature) ?? 0) + 1);
@@ -134,7 +211,34 @@ export async function prepareImport(
       reasons.push(
         'A saved row has a nearby date and the same amount and description. Statement dates and posting dates can differ.',
       );
-    if (row.reviewReason) reasons.push(row.reviewReason);
+    const issues: ImportIssue[] = [];
+    if (!duplicate && reasons.length) {
+      const matches: (ImportSource & { saved: boolean })[] = [];
+      const seen = new Set<string>();
+      const addMatch = (key: string, value: ImportSource, saved: boolean) => {
+        if (!seen.has(key) && matches.length < 5) {
+          seen.add(key);
+          matches.push(Object.freeze({ ...originalValues(value), saved }));
+        }
+      };
+      for (const index of [
+        ...(candidateGroups.get(signature) ?? []),
+        ...(candidateGroups.get(similarKey(row)) ?? []),
+      ]) {
+        if (index !== i) addMatch(`draft:${index}`, candidates[index], false);
+      }
+      for (const saved of knownGroups.get(similarKey(row)) ?? []) addMatch(saved.id, saved, true);
+      for (let offset = -7; offset <= 7 && matches.length < 5; offset++) {
+        for (const saved of knownGroups.get(`${possibleMatchKey(row)}:${day + offset}`) ?? [])
+          addMatch(saved.id, saved, true);
+      }
+      issues.push({
+        kind: 'duplicate',
+        reason: reasons.join(' '),
+        matches: Object.freeze(matches),
+      });
+    }
+    if (row.reviewReason && !duplicate) issues.push({ kind: 'type', reason: row.reviewReason });
     let category = '';
     const requiredKind = row.kind === 'income' ? 'income' : 'expense';
     if (row.kind !== 'transfer') {
@@ -161,26 +265,22 @@ export async function prepareImport(
       category,
       note: '',
       fingerprint,
-      reviewed: false,
       include: !duplicate,
       duplicate,
-      reviewReason: reasons.join(' '),
+      reviewReason: [...reasons, ...(row.reviewReason ? [row.reviewReason] : [])].join(' '),
+      original: originalValues(row),
+      issues,
       sourceLine: row.sourceLine,
       sourceOrdinal: row.sourceOrdinal,
     };
   });
   // Validate the parser output before it reaches an editable preview.
-  validateState({ ...state, transactions: rows });
+  validateState({ ...state, transactions: rows.map(transactionValues) });
   const fileHash = `v2:${await hash(`${casefold(account)}\u0000${preview.fileHash.toLowerCase()}`)}`;
   const warnings = [...preview.warnings];
   if (state.imports.some((i) => i.hash === fileHash))
     warnings.push(
       'This file was imported before. Saved source rows are excluded. Missing rows can still be saved.',
-    );
-  const reviewCount = rows.filter((row) => row.reviewReason).length;
-  if (reviewCount)
-    warnings.push(
-      `${reviewCount} rows need review. Review each selected flagged row before saving.`,
     );
   return {
     rows,
@@ -212,26 +312,20 @@ export function commitImport(
   const addedRows: Transaction[] = [];
   let skipped = 0;
   for (const row of draft.rows) {
-    if (!row.include) {
+    if (!row.include || row.duplicate) {
       skipped++;
       continue;
     }
-    if (row.reviewReason && !row.reviewed)
-      throw new ValidationError('Review each selected flagged row before saving.');
     if (!row.fingerprint) throw new ValidationError('An imported row needs a source fingerprint.');
     if (known.has(row.fingerprint) || ids.has(row.id)) {
       skipped++;
       continue;
     }
-    const {
-      include: _include,
-      duplicate: _duplicate,
-      reviewReason: _reason,
-      sourceLine: _line,
-      sourceOrdinal: _ordinal,
-      ...transaction
-    } = row;
-    addedRows.push(transaction);
+    if (unresolvedImportIssues(row).length)
+      throw new ValidationError(
+        'Resolve the selected duplicate or transaction-type issues before saving.',
+      );
+    addedRows.push(transactionValues(row));
     known.add(row.fingerprint);
     ids.add(row.id);
   }

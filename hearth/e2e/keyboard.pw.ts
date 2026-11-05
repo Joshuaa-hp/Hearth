@@ -41,7 +41,9 @@ test('dialogs contain keyboard focus and return it when closed', async ({ page }
   await restoreSample(page);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const add = page.getByRole('button', { name: 'Add category', exact: true });
-  await add.click();
+  // Test keyboard activation. WebKit pointer clicks do not always focus a button.
+  await add.focus();
+  await add.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Add category', exact: true });
   await expect(dialog.getByLabel('Name', { exact: true })).toBeFocused();
   const save = dialog.getByRole('button', { name: 'Save category', exact: true });
@@ -118,9 +120,7 @@ test('a month change keeps the import draft and its guarded Back behavior', asyn
   ).toBeVisible();
   await page.getByLabel('Budget month', { exact: true }).fill('2026-11');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(
-    page.locator('.review-row').getByRole('textbox', { name: 'Description', exact: true }),
-  ).toHaveValue('SYNTHETIC DRAFT');
+  await expect(page.locator('.import-description')).toContainText('SYNTHETIC DRAFT');
   await page.evaluate(() => window.dispatchEvent(new Event('hearth:native-back')));
   const confirm = page.getByRole('dialog', { name: 'Leave unsaved changes?', exact: true });
   await expect(confirm).toBeVisible();

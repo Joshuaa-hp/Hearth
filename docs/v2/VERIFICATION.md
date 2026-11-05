@@ -2,6 +2,28 @@
 
 Use synthetic data for all tests. Record the command, result, and limits after each check. An unchecked item is not a verified feature. Checked items below refer to the tested synthetic web and core flows. Native and assistive-technology limits are listed separately.
 
+## November 5, 2026 — compact production import review
+
+Scope: integrate the approved Option A into the app, retain immutable original source, remove generic review confirmation, and require specific decisions for duplicates and uncertain types. Preserve the existing strict unread-file block and saved-source fingerprints. New monthly CSV exports omit Reviewed. Existing backup metadata remains accepted. No storage migration or budget reset is included.
+
+Commands ran in `hearth/` with the installed Node/npm path and normal Windows process access:
+
+- `npm run build`: passed. TypeScript validation and the production/offline shell build pass.
+- `npm test`: all 120 tests pass in 15 files. Added cases cover independent issue decisions, invalidation after identity edits, immutable source snapshots, stripping draft metadata from saved state, known-source exclusion, and raw CSV/PDF source retention.
+- `npm run format:check`: passed. The later keyboard-only test edit also passes its formatting check.
+- `node --test scripts/offline-shell.test.mjs scripts/native-config.test.mjs`: all 6 pass.
+- `node node_modules/@playwright/test/cli.js test`: all 37 Chrome flows pass. The later corrected keyboard activation test also passes alone.
+- `HEARTH_TEST_BROWSER=webkit` with the same Playwright command: 36 passed in the first full run. The existing dialog keyboard test failed after a mouse click did not focus its trigger. The failure reproduced twice. A separate isolated check showed that Enter activation returns focus correctly. The test now explicitly focuses its trigger and uses Enter. No focus assertion or product dialog code changed. All 4 keyboard tests then passed. All 37 flows therefore have passing final coverage in WebKit.
+- Prototype `app.js` and `serve.mjs`: Node syntax checks pass. The prototype keeps synthetic, memory-only data and a loopback-only server.
+- `git diff --check`: passed. Git author and committer match `Joshuaa-hp`. Git credentials were verified through `/user` as `Joshuaa-hp`, ID `51542351`. The remote repository is private.
+- `Start-Hearth.ps1 -NoBrowser`: reused the existing server. An HTTP check confirmed that port 4173 serves the latest built index. The test server used 4174. No normal browser profile was opened or changed.
+
+New browser checks cover 56px rows at 1440, 820, and 390 pixels, no page-width overflow, visible original source, preserved notes, focus and scroll after category edits, keep/exclude decisions, reselection, uncertain transfer types, visible unread CSV/PDF lines, and blocked partial saves. Existing checks still cover 200-row imports, repeated and double saves, correct import month, card-payment accounting, failed-save recovery, backups, offline use, and stale-save protection.
+
+The first new test attempts used incorrect control selectors; these were corrected to the actual accessible roles and names. Visual inspection found excess toolbar space. The final toolbar is smaller and retains 48px controls. Screenshots under ignored `output/screenshots/review-production/` contain only synthetic data.
+
+Limits: these are desktop browser engines with responsive viewports. No physical phone, tablet, screen reader, minimum-OS run, or native execution was repeated for this change. The Android instrumentation selector was updated for Preview save and the uncategorized acknowledgement; native CI results must be checked separately. Unread transaction lines still block the entire production import. The prototype's fictional unknown-amount editor does not add a production parser capability. This verification is not a public release approval.
+
 ## Required checks
 
 ### Money and imports

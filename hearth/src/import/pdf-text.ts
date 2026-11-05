@@ -1,5 +1,6 @@
 import { classify, isoDate, MAX_IMPORT_ROWS, parseCents, reviewReason } from './csv';
 import type { AccountType, ParseResult, ParsedRow } from './types';
+import { StatementReadError } from './types';
 
 export function parsePdfText(
   text: string,
@@ -48,7 +49,7 @@ export function parsePdfText(
         line,
       );
     if (!match || (accountType === 'bank' && !section)) {
-      unparsed.push(line);
+      unparsed.push(original);
       continue;
     }
     try {
@@ -78,15 +79,17 @@ export function parsePdfText(
         sourceOrdinal: rows.length + 1,
         bankCategory: '',
         reviewReason: reviewReason(description, kind),
+        rawText: original,
       });
       if (rows.length > MAX_IMPORT_ROWS) throw new Error('The PDF has too many transaction rows.');
     } catch {
-      unparsed.push(line);
+      unparsed.push(original);
     }
   }
   if (!rows.length)
-    throw new Error(
+    throw new StatementReadError(
       'No supported transaction rows found. Use a Chase CSV download or enter transactions manually. Scanned PDFs need OCR, which is not included.',
+      unparsed,
     );
   if (rows.length > MAX_IMPORT_ROWS) throw new Error('The PDF has too many transaction rows.');
   warnings.push(

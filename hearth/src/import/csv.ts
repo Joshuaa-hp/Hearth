@@ -1,4 +1,5 @@
 import type { AccountType, ImportKind, ParseResult, ParsedRow } from './types';
+import { StatementReadError } from './types';
 
 export const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
 export const MAX_IMPORT_ROWS = 25_000;
@@ -80,6 +81,7 @@ export function reviewReason(description: string, kind: ImportKind): string | un
 interface CsvRecord {
   cells: string[];
   line: number;
+  rawText: string;
 }
 
 /** Read quoted fields, escaped quotes, CRLF, and quoted line breaks. */
@@ -91,9 +93,11 @@ function csvRecords(text: string): CsvRecord[] {
   let closed = false;
   let line = 1;
   let recordLine = 1;
-  const addRecord = () => {
+  let recordStart = 0;
+  const addRecord = (end: number) => {
     cells.push(cell);
-    if (cells.some((value) => value.trim())) records.push({ cells, line: recordLine });
+    if (cells.some((value) => value.trim()))
+      records.push({ cells, line: recordLine, rawText: content.slice(recordStart, end) });
     cells = [];
     cell = '';
     closed = false;
@@ -102,6 +106,12 @@ function csvRecords(text: string): CsvRecord[] {
       throw new Error(`Use a CSV with at most ${MAX_IMPORT_ROWS.toLocaleString('en-US')} rows.`);
   };
   const content = text.replace(/^\uFEFF/, '');
+  function syntaxError(message: string, position: number): never {
+    const end = content.indexOf('\n', position);
+    throw new StatementReadError(message, [
+      `Source from line ${recordLine}\n${content.slice(recordStart, end < 0 ? content.length : end)}`,
+    ]);
+  }
   for (let index = 0; index < content.length; index += 1) {
     const character = content[index];
     if (quoted) {
@@ -121,23 +131,29 @@ function csvRecords(text: string): CsvRecord[] {
     }
     if (character === '"') {
       if (cell || closed)
-        throw new Error(`Row ${line}: A quote is outside a quoted field. Nothing imported.`);
+        syntaxError(`Row ${line}: A quote is outside a quoted field. Nothing imported.`, index);
       quoted = true;
     } else if (character === ',') {
       cells.push(cell);
       cell = '';
       closed = false;
     } else if (character === '\n' || character === '\r') {
+      const recordEnd = index;
       if (character === '\r' && content[index + 1] === '\n') index += 1;
-      addRecord();
+      addRecord(recordEnd);
+      recordStart = index + 1;
       line += 1;
     } else if (closed) {
       if (!/\s/.test(character))
-        throw new Error(`Row ${line}: Text follows a closing quote. Nothing imported.`);
+        syntaxError(`Row ${line}: Text follows a closing quote. Nothing imported.`, index);
     } else cell += character;
   }
-  if (quoted) throw new Error(`Row ${recordLine}: A quoted field is incomplete. Nothing imported.`);
-  if (cell || cells.length) addRecord();
+  if (quoted)
+    syntaxError(
+      `Row ${recordLine}: A quoted field is incomplete. Nothing imported.`,
+      content.length,
+    );
+  if (cell || cells.length) addRecord(content.length);
   return records;
 }
 
@@ -173,6 +189,7 @@ export function parseCsv(text: string, selectedType: AccountType): ParseResult {
   }
   const rows: ParsedRow[] = [];
   const errors: string[] = [];
+  const unread: string[] = [];
   for (const record of records) {
     try {
       // Some Chase files add one or more empty fields without a header.
@@ -192,14 +209,17 @@ export function parseCsv(text: string, selectedType: AccountType): ParseResult {
         sourceOrdinal: rows.length + 1,
         reviewReason: reviewReason(description, kind),
         bankCategory: (record.cells[categoryIndex] ?? '').trim(),
+        rawText: record.rawText,
       });
     } catch (error) {
       errors.push(`Row ${record.line}: ${error instanceof Error ? error.message : 'Invalid row.'}`);
+      unread.push(`Row ${record.line}\n${record.rawText}`);
     }
   }
   if (errors.length)
-    throw new Error(
+    throw new StatementReadError(
       `Nothing imported. Fix these CSV rows and try again. ${errors.slice(0, 12).join(' / ')}${errors.length > 12 ? ` / ${errors.length - 12} more errors.` : ''}`,
+      unread,
     );
   if (!rows.length) throw new Error('No transactions found in this CSV.');
   warnings.push(

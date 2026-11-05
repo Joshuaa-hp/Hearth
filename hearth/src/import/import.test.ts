@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { classify, isoDate, parseCents, parseCsv } from './csv';
 import { parsePdfText } from './pdf-text';
-import { parseStatement } from './index';
+import { parseStatement, StatementReadError } from './index';
 
 const cardCsv =
   'Transaction Date,Post Date,Description,Category,Type,Amount,Memo\n09/01/2026,09/02/2026,"MARKET, WEST",Groceries,Sale,-34.25,\n09/03/2026,09/04/2026,MERCHANT REFUND,Shopping,Return,5.00,\n09/04/2026,09/05/2026,AUTOPAY PAYMENT - THANK YOU,,Payment,100.00,\n';
@@ -48,7 +48,18 @@ describe('conservative CSV import', () => {
       'bank',
     );
     expect(rows[0].description).toBe('SHOP "WEST"\nSECOND LINE');
+    expect(rows[0].rawText).toBe('09/01/2026,"SHOP ""WEST""\nSECOND LINE",-2.50');
+    expect(rows[1].rawText).toBe('09/02/2026,COFFEE,-3');
     expect(rows[1].sourceLine).toBe(4);
+  });
+  it('exposes unread CSV source lines without returning a partial import', () => {
+    try {
+      parseCsv('Date,Description,Amount\n09/01/2026,Valid,-4\n09/02/2026,Unread,???\n', 'bank');
+      expect.fail('The unread file must be rejected.');
+    } catch (error) {
+      expect(error).toBeInstanceOf(StatementReadError);
+      expect((error as StatementReadError).unparsed).toEqual(['Row 3\n09/02/2026,Unread,???']);
+    }
   });
   it('rejects malformed quotes and duplicate headers', () => {
     expect(() => parseCsv('Date,Description,Amount\n09/01/2026,"Broken,-2', 'bank')).toThrow(
@@ -128,6 +139,15 @@ describe('integer amounts and calendar dates', () => {
 });
 
 describe('PDF draft safety', () => {
+  it('retains original spacing for parsed and unread PDF source lines', () => {
+    const result = parsePdfText(
+      '  10/01   SAMPLE SHOP  12.34  \n  10/02  UNREAD SOURCE  ',
+      'card',
+      '2026-10-31',
+    );
+    expect(result.rows[0].rawText).toBe('  10/01   SAMPLE SHOP  12.34  ');
+    expect(result.unparsed).toEqual(['  10/02  UNREAD SOURCE  ']);
+  });
   it('handles year rollover and retains unread dated lines', () => {
     const result = parsePdfText(
       '12/28 STORE 27.50\n01/02 RETURN -5.25\n01/03 Payment Thank You -50.00\n01/04 WRAPPED DESCRIPTION',

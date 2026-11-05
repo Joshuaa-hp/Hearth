@@ -1,7 +1,7 @@
 export type AccountType = 'bank' | 'card';
 export type ImportKind = 'income' | 'expense' | 'refund' | 'transfer';
 
-/** A draft row. The user must review it before the application saves it. */
+/** Parsed values and source text stay separate from later user edits. */
 export interface ParsedRow {
   date: string;
   description: string;
@@ -11,6 +11,17 @@ export interface ParsedRow {
   sourceOrdinal: number;
   bankCategory: string;
   reviewReason?: string;
+  rawText?: string;
+}
+
+export class StatementReadError extends Error {
+  constructor(
+    message: string,
+    public readonly unparsed: readonly string[],
+  ) {
+    super(message);
+    this.name = 'StatementReadError';
+  }
 }
 
 export interface ParseResult {

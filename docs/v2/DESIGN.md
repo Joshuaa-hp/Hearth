@@ -69,17 +69,17 @@ Deletion confirmation states the exact count, month, and scope. Confirm uses **D
 
 Use a visible three-step indicator: **1 File**, **2 Review**, **3 Saved**. Keep selected file contents local. At File, request account nickname and account type. Show statement ending date only for PDF when needed. File picker text states supported formats and limits. **Review file** is the sole primary action.
 
-At Review, show filename, row count, date range, selected count, income total, net spending total, and transfer count. Keep these compact. Show parser warnings before the rows. Unsupported or malformed data must not look ready to save. Put raw extracted text in a closed disclosure.
+At Review, show selected count, income total, net spending total, and transfer count in a compact summary. Unsupported or malformed data must not look ready to save. Unread source lines remain visible in an error section and block the whole import. The full extracted PDF text can stay in a separate disclosure.
 
-Routine filename, account, date range, and Choose another file controls are inside **File details**, closed by default. **Back to transactions** remains visible beside it. Keep all parser notices outside this disclosure and open by default. Keep **Select all** beside the visible filter. Put **Select new** and **Clear selection** inside **Change selected rows** with the full selection-scope explanation. Select all still includes every file row, including hidden rows.
+Routine filename, account, date range, and Choose another file controls are inside **File details**, closed by default. **Back to transactions** remains visible beside it. Routine parser notices use a compact disclosure with a visible PDF or CSV check summary. Keep **Select all** and **Clear selection** visible. Selection covers all new rows, including filtered rows and other pages. Already saved rows cannot be selected. Put bulk category assignment inside **Change selected rows** with the selection-scope explanation.
 
 Default to new rows. Saved duplicates start excluded. Explain the reason on each flagged row. A possible match is a warning, not proof. Allow legitimate repeated rows when their source occurrence differs.
 
 Review filters: **All**, **Needs attention**, and **Selected**. Keep row controls stable when changing category. Bulk category assignment affects selected compatible types only. Its summary states how many rows changed. Do not silently apply an expense category to income.
 
-Each mobile review row shows include checkbox, description, amount, date, type, category, and status. A labelled **Edit details** disclosure holds account and source details. A desktop table can show editable fields directly. Review each flagged selected row before save. Missing categories can remain only with an explicit warning; the totals still include them.
+Use one 56px row per transaction and 48px controls. Desktop columns show Include, Date, Description, Amount, Category, and Details. Tablet hides Date and Details first. Phone shows Include, Description, and Amount on one line. Open the description to edit all other fields in a modal. Show **Original from file**, the raw extraction line, and original parsed date, amount, and type above the editable fields. Preserve this immutable snapshot in the draft only. Keep Note in a separate disclosure. Do not show a generic review checkbox, Reviewed column, or bulk review action. Possible duplicates require **Keep as separate** or **Exclude row**. Uncertain types require **Use [type]** or exclusion. Changes to date, description, amount, type, or account invalidate earlier decisions. Category and note changes preserve decisions. Exclusion clears them. Missing categories can remain only with an explicit acknowledgement; the totals still include them.
 
-Place a sticky review footer above the bottom navigation. Show selected count and **Save N transactions**. Before save, show the affected months and a review confirmation. Disable save for invalid rows, unresolved required warnings, or an active save. Retain the draft after a failed save. Do not discard a draft when switching the review filter.
+Place a sticky review footer above the bottom navigation. Show selected count and **Preview save**. The save dialog shows affected months and totals, then **Save N transactions**. Disable the final save for unread source rows, unresolved specific issues, unacknowledged missing categories, or an active save. Retain the draft after a failed save and close the preview to show recovery controls. Do not discard a draft when switching the filter. Keep category focus and scroll position; if a completed row leaves Needs attention, focus the next visible description.
 
 After success, show added and skipped counts. Open an imported month. Keep the current month if it was in the import; otherwise use the latest imported month. Link to Transactions. Do not state that a PDF was reconciled unless the parser checked all required totals.
 
@@ -87,7 +87,7 @@ After success, show added and skipped counts. Open an imported month. Keep the c
 
 Primary action: **Save plan**. Show unsaved state next to it. Put **Copy previous targets** in a secondary action. Confirm replacement if this month has edits. Keep starting balance separate and explicit. Copying targets must not imply that the starting balance is correct.
 
-Show Expenses and Income as separate sections. Use expandable top-level groups. Each group total is read-only. Editable rows are **General** and each subcategory. A category without children has one editable target row. Sum each target once.
+Show Expenses and Income as separate sections. Use expandable top-level groups. Each group total is read-only. A group with children has editable subcategory rows and no General target input. A category without children has one editable target row. Keep previously saved parent targets and direct activity in the totals. Show those prior amounts in a read-only note. Sum each target once.
 
 An overflow action can remove a row from this month. Zero the target and retain its actual activity. Show rows with actual activity even when removed or archived. Link **Manage categories** to Settings. Category management supports name, type, parent, and archive. Limit hierarchy to two same-type levels. Do not hide history after archive.
 
@@ -111,3 +111,37 @@ Restore first validates and previews version, month range, and transaction count
 - Loading, empty, error, unsaved, saving, and saved states use clear text.
 
 Use [VERIFICATION.md](VERIFICATION.md) to record evidence. A design target is not a completed test.
+
+## Character
+
+World: household ledgers, monthly plans, shared time. Keep the existing warm and quiet brand. The serif title provides contrast with the compact transaction list. Do not add decorative panels around each row.
+
+## Typography
+
+Use local Georgia with a serif fallback for headings. Use the existing system stack `-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif` for text. No remote font requests. Heading 40px desktop and 32px phone; controls 16px; supporting labels 14px. Amounts use the body face with tabular numerals.
+
+## Color
+
+Retain the brand table above. Accent `--green: #285D4F`, danger `--danger: #963D31`; the hue difference exceeds 40 degrees. Existing warning text is `#705120` on `#FAF1DF`; existing error text is `#8D392C` on `#FFF0EB`. The prototype uses these source CSS values. White labels on the green action have 7.58:1 contrast. Green text on cream has 6.96:1 contrast.
+
+## Shape
+
+Retain 16px surface radius, 10px button radius, 9px input radius, and 6px status radius from the app. Borders are the primary separator. Do not add decorative shadows.
+
+## Spacing
+
+Use the existing 4px base and 4/8/12/16/24/32/48px scale. The review prototype adds a 56px row height: a 48px control plus 4px above and below. This supports the requested one-line desktop rows without reducing the control height.
+
+## Interaction states
+
+Hover: use a light mix of the existing soft green and white. Focus: retain the existing 3px `#A66128` outline. Active: use the soft green. Disabled: 50% opacity and an adjacent reason. Respect reduced motion; no animation is required.
+
+## Status and badges
+
+- Ready: secondary text `#52675D` on soft green `#E8EFE3`, 5.17:1.
+- Error: danger `#963D31` on white, 6.98:1.
+- Every state also has text or a checkbox label. Color alone never communicates review status.
+
+Joshua selected compact review Option A. See [REVIEW-PROTOTYPES.md](REVIEW-PROTOTYPES.md). Its details dialog shows the original extraction line and original parsed values above the editable fields, with no disclosure. Keep an immutable snapshot separate from edits. Unknown source values say **Not read**. Source metadata must not replace the optional note. The production import implementation still needs this integration.
+
+The chosen design removes generic per-row review confirmation. Do not show a Reviewed column or a bulk review action. Clean rows need no confirmation. A possible duplicate shows the matching source and asks **Keep as separate** or **Exclude row**. The standalone prototype permits correction of a fictional unknown amount. Production keeps its stricter whole-file block for unread lines. Source fingerprints and exact duplicate checks remain in the domain logic.

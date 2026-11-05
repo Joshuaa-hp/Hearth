@@ -1,5 +1,13 @@
 import { expect, type Page } from '@playwright/test';
 
+export async function previewSave(page: Page) {
+  await page.getByRole('button', { name: 'Preview save', exact: true }).click();
+  const acknowledgment = page
+    .getByRole('dialog', { name: 'Save transactions', exact: true })
+    .getByRole('checkbox');
+  if (await acknowledgment.count()) await acknowledgment.check();
+}
+
 export function sampleBackup(count = 3) {
   const transactions = [
     {

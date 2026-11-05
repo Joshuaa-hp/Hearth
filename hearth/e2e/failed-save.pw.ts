@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { restoreSample } from './fixtures';
+import { previewSave, restoreSample } from './fixtures';
 
 async function failBudgetWrites(page: Page) {
   await page.evaluate(() => {
@@ -90,7 +90,7 @@ test('an import retries after storage failure without changing its captured row 
   await expect(
     page.getByRole('heading', { name: 'Review transactions', exact: true }),
   ).toBeVisible();
-  await page.getByLabel('I checked the selected rows, totals, and affected months.').check();
+  await previewSave(page);
   await failBudgetWrites(page);
   await page.getByRole('button', { name: 'Save 1 transaction', exact: true }).click();
   await expect(
@@ -100,6 +100,7 @@ test('an import retries after storage failure without changing its captured row 
     (window as typeof window & { failSyntheticBudgetWrite: boolean }).failSyntheticBudgetWrite =
       false;
   });
+  await previewSave(page);
   await page.getByRole('button', { name: 'Save 1 transaction', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Transactions', exact: true })).toBeVisible();
   await expect(

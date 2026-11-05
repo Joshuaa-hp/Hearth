@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyState } from './budget';
-import { commitImport, prepareImport, sourceSignature } from './import';
+import {
+  commitImport,
+  prepareImport,
+  resolveImportIssue,
+  sourceSignature,
+  unresolvedImportIssues,
+} from './import';
 import type { StatementPreview } from '../import/types';
 
 function preview(count = 1): StatementPreview {
@@ -75,14 +81,14 @@ describe('safe import commit', () => {
     const state = createEmptyState();
     const first = await prepareImport(state, preview(2), 'Everyday');
     expect(first.rows[0].fingerprint).not.toBe(first.rows[1].fingerprint);
-    expect(() => commitImport(state, first)).toThrow(/Review/);
-    first.rows[0].reviewed = true;
+    expect(() => commitImport(state, first)).toThrow(/Resolve/);
+    first.rows[0] = resolveImportIssue(first.rows[0], 'duplicate');
     first.rows[1].include = false;
     const partial = commitImport(state, first);
     expect(partial.added).toBe(1);
     const second = await prepareImport(partial.state, preview(2), 'Everyday');
     expect(second.rows.map((row) => row.include)).toEqual([false, true]);
-    second.rows[1].reviewed = true;
+    second.rows[1] = resolveImportIssue(second.rows[1], 'duplicate');
     const complete = commitImport(partial.state, second);
     expect(complete.added).toBe(1);
     expect(complete.state.transactions).toHaveLength(2);
@@ -118,7 +124,7 @@ describe('safe import commit', () => {
     const draft = await prepareImport(state, preview(), 'Everyday');
     expect(draft.rows[0].include).toBe(true);
     expect(draft.rows[0].reviewReason).toContain('different type');
-    expect(() => commitImport(state, draft)).toThrow(/Review/);
+    expect(() => commitImport(state, draft)).toThrow(/Resolve/);
   });
 
   it('flags nearby statement and posting dates without deleting a row', async () => {
@@ -155,5 +161,76 @@ describe('safe import commit', () => {
     const draft = await prepareImport(state, parsed, 'Everyday');
     expect(() => commitImport(state, draft)).toThrow(/unread rows/);
     expect(state.transactions).toHaveLength(0);
+  });
+
+  it('requires separate duplicate and type decisions; an old reviewed flag cannot bypass them', async () => {
+    const state = createEmptyState();
+    const parsed = preview(2);
+    parsed.rows[0].reviewReason = 'Choose a transaction type.';
+    const draft = await prepareImport(state, parsed, 'Everyday');
+    draft.rows[1].include = false;
+    draft.rows[0].reviewed = true;
+    expect(() => commitImport(state, draft)).toThrow(/Resolve/);
+    draft.rows[0] = resolveImportIssue(draft.rows[0], 'duplicate');
+    expect(unresolvedImportIssues(draft.rows[0]).map((issue) => issue.kind)).toEqual(['type']);
+    expect(() => commitImport(state, draft)).toThrow(/Resolve/);
+    draft.rows[0] = resolveImportIssue(draft.rows[0], 'type');
+    expect(commitImport(state, draft).added).toBe(1);
+  });
+
+  it('invalidates a decision when source identity fields change, but keeps note and category edits', async () => {
+    const draft = await prepareImport(createEmptyState(), preview(2), 'Everyday');
+    const row = resolveImportIssue(draft.rows[0], 'duplicate');
+    expect(unresolvedImportIssues({ ...row, category: 'groceries', note: 'Keep note' })).toEqual(
+      [],
+    );
+    for (const change of [
+      { date: '2026-10-02' },
+      { description: 'New merchant' },
+      { cents: 1300 },
+      { account: 'Other' },
+      { kind: 'transfer' as const },
+    ]) {
+      expect(unresolvedImportIssues({ ...row, ...change })).toHaveLength(1);
+    }
+  });
+
+  it('keeps immutable original source and matching rows only in the draft', async () => {
+    const state = createEmptyState();
+    const parsed = preview(2);
+    parsed.rows[0].rawText = '10/01/2026,"Corner Shop",-12.99';
+    const draft = await prepareImport(state, parsed, 'Everyday');
+    const original = draft.rows[0].original;
+    expect(Object.isFrozen(original)).toBe(true);
+    expect(draft.rows[0].issues[0].matches?.[0]).toMatchObject({ sourceLine: 3, saved: false });
+    draft.rows[0].description = 'Edited merchant';
+    draft.rows[0].cents = 2000;
+    draft.rows[0].note = 'A household note';
+    draft.rows[0] = resolveImportIssue(draft.rows[0], 'duplicate');
+    draft.rows[1].include = false;
+    expect(original.description).toBe('Corner Shop');
+    expect(original.cents).toBe(1299);
+    const saved = commitImport(state, draft).state.transactions[0];
+    expect(saved).toMatchObject({
+      description: 'Edited merchant',
+      cents: 2000,
+      note: 'A household note',
+    });
+    for (const key of ['original', 'rawText', 'issues', 'resolution', 'reviewed', 'sourceLine'])
+      expect(saved).not.toHaveProperty(key);
+  });
+
+  it('cannot force an already saved source occurrence back into the budget', async () => {
+    const state = createEmptyState();
+    const draft = await prepareImport(state, preview(), 'Everyday');
+    const saved = commitImport(state, draft).state;
+    // Older imports can have a different fingerprint with the same source signature.
+    saved.transactions[0].fingerprint = 'legacy-fingerprint';
+    const repeat = await prepareImport(saved, preview(), 'Everyday');
+    expect(repeat.rows[0].duplicate).toBe(true);
+    repeat.rows[0].include = true;
+    repeat.rows[0].reviewed = true;
+    expect(commitImport(saved, repeat).added).toBe(0);
+    expect(saved.transactions).toHaveLength(1);
   });
 });

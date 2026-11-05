@@ -192,7 +192,8 @@ public class HearthPersistenceTest {
             onWebView().check(webMatches(Atoms.script(
                 "function(){return document.querySelector('.review-description input').value;}", Atoms.castOrDie(String.class)),
                 is(description)));
-            click("//label[contains(normalize-space(.),'I checked the selected rows, totals, and affected months.')]/input[@type='checkbox']");
+            click("//button[normalize-space(.)='Preview save']");
+            click("//dialog//label[contains(normalize-space(.),'transactions without a category')]/input[@type='checkbox']");
             click("//button[normalize-space(.)='Save 1 transaction' and not(@disabled)]");
             waitFor(savedPdf);
             onWebView().withElement(findElement(Locator.TAG_NAME, "body"))

@@ -75,11 +75,28 @@ export interface MonthSummary {
   transactionCount: number;
 }
 
+export interface ImportSource {
+  readonly date: string;
+  readonly description: string;
+  readonly cents: number;
+  readonly kind: TransactionKind;
+  readonly rawText?: string;
+  readonly sourceLine?: number;
+}
+
+export interface ImportIssue {
+  kind: 'duplicate' | 'type';
+  reason: string;
+  matches?: readonly (ImportSource & { readonly saved: boolean })[];
+  resolution?: { choice: 'keep-separate' | 'use-type'; identity: string };
+}
+
 export interface ImportDraftRow extends Transaction {
   include: boolean;
   duplicate: boolean;
   reviewReason: string;
-  reviewed: boolean;
+  original: ImportSource;
+  issues: ImportIssue[];
   sourceLine?: number;
   sourceOrdinal?: number;
 }

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { restoreSample } from './fixtures';
+import { previewSave, restoreSample } from './fixtures';
 
 const csv = Buffer.from(
   'Posting Date,Description,Amount\n' +
@@ -26,19 +26,25 @@ test('200-row import keeps review position, chooses its month, and skips a repea
   await expect(
     page.getByRole('heading', { name: 'Review transactions', exact: true }),
   ).toBeVisible();
-  const row = page.locator('.review-row').nth(19);
+  const row = page.locator('.import-ledger-row').nth(19);
   await row.scrollIntoViewIfNeeded();
-  const before = await page.evaluate(() => window.scrollY);
-  await row.getByRole('combobox', { name: 'Category', exact: true }).selectOption('food');
-  const after = await page.evaluate(() => window.scrollY);
+  const category = row.getByRole('combobox', {
+    name: 'Category for Synthetic import 20',
+    exact: true,
+  });
+  await category.focus();
+  const before = await page.locator('.import-ledger-scroll').evaluate((el) => el.scrollTop);
+  await category.selectOption('food');
+  const after = await page.locator('.import-ledger-scroll').evaluate((el) => el.scrollTop);
   expect(Math.abs(after - before)).toBeLessThan(3);
+  await expect(category).toBeFocused();
   await page.getByText('Change selected rows', { exact: true }).click();
   await page
     .locator('.bulk-controls')
     .getByRole('combobox', { name: 'Category', exact: true })
     .selectOption('food');
   await page.getByRole('button', { name: 'Apply category', exact: true }).click();
-  await page.getByLabel('I checked the selected rows, totals, and affected months.').check();
+  await previewSave(page);
   const saveImport = page.getByRole('button', { name: 'Save 200 transactions', exact: true });
   await expect(saveImport).toBeEnabled();
   // Trigger both handlers before React can render the disabled state.
@@ -61,13 +67,10 @@ test('200-row import keeps review position, chooses its month, and skips a repea
   await page.getByRole('button', { name: 'Review file', exact: true }).click();
   await expect(page.getByText('0 of 200', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Select all', exact: true }).click();
-  await page.getByText('Change selected rows', { exact: true }).click();
-  await page
-    .getByRole('button', { name: 'Mark selected flags reviewed (200)', exact: true })
-    .click();
-  await page.getByLabel('I checked the selected rows, totals, and affected months.').check();
-  await page.getByRole('button', { name: 'Save 200 transactions', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('No new transactions to save');
+  await expect(page.getByText('0 of 200', { exact: true })).toBeVisible();
+  await expect(page.locator('.import-ledger-row input[type="checkbox"]').first()).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Preview save', exact: true })).toBeDisabled();
+  page.on('dialog', (dialog) => void dialog.accept());
   await page.reload();
   await page.getByRole('button', { name: 'Transactions', exact: true }).click();
   await expect(page.getByText('200 transactions', { exact: true })).toBeVisible();

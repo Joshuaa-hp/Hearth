@@ -1,6 +1,6 @@
 # Hearth v2 work record
 
-Date: November 4, 2026. Time zone: America/Los_Angeles.
+Date: November 5, 2026. Time zone: America/Los_Angeles.
 
 ## Current checkpoint
 
@@ -13,7 +13,28 @@ Foundation verification finished on November 3 at about 8:02 a.m. The foundation
 - All project records are under `docs/`. Current v2 instructions start in [README.md](README.md).
 - Joshua's morning answers and follow-up sharing request are recorded in [QUESTIONS.md](QUESTIONS.md). He confirmed optional household invitations, relative iPhone/iPad test targets, and no bank integrations. Security terms and uploaded-file formats are clarified there.
 
+## November 5 production review update
+
+Joshua approved applying Option A and pushing a commit on `codex/hearth-v2`.
+
+- The live React app now uses one 56px table row per transaction. Desktop categories stay inline. Phone rows show Include, Description, and Amount. The description opens the editor. The compact toolbar leaves more space for rows.
+- The editor shows **Original from file** immediately, with the original extraction line and parsed values. Edits do not change that snapshot. The optional note stays separate. Unread source lines also stay visible.
+- The generic review checkbox, Reviewed column, and bulk review action are removed. Monthly CSV exports no longer contain a misleading Reviewed column. Old backup metadata is still accepted without migration or deletion.
+- Possible duplicates use **Keep as separate** or **Exclude row**. Ambiguous transaction types use **Use [type]**. Decisions apply only to that issue and its current identity fields. Category and note edits preserve decisions. Exclusion clears decisions. Already saved source occurrences stay excluded even after Select all.
+- **Preview save** shows affected months and totals. Missing categories need one acknowledgement. Unread source rows still block the whole import. This keeps the production parser's existing strict behavior; the prototype's fictional partial-amount editor is not a production parser feature.
+- Source snapshots and issue decisions exist only in the draft. Saved transactions and backup files do not gain raw statement lines. No storage schema change or household-data reset is required.
+- The build, 120 unit tests, formatting, and 6 shell/native-configuration checks pass. All 37 browser flows pass in Chrome and WebKit, including the corrected keyboard activation test. WebKit's first full run exposed a test that used pointer activation while expecting keyboard focus; all four keyboard tests pass after using Enter, with unchanged focus assertions. Checks use synthetic data in separate browser contexts on port 4174.
+- The Android instrumentation test now uses Preview save and the uncategorized acknowledgement. Native execution has not been repeated for this change. Previous native evidence remains separate below.
+
+The Git credential route was verified as `Joshuaa-hp`, user ID `51542351`. The repository remains private. No main-branch merge or release is part of this update. See [VERIFICATION.md](VERIFICATION.md) for final checks and limits.
+
+The existing local server on port 4173 serves the latest built index. Refresh only after saving current work. Test contexts did not open or change the household browser profile. Screenshots from the synthetic production checks are under the ignored `output/screenshots/review-production/` folder.
+
 ## November 4 plan and sidebar update
+
+The later November 4 review-design task added two standalone prototypes under `prototypes/transaction-review/`. They use synthetic data and run on `http://127.0.0.1:4175/`. Joshua selected Option A. Its dialog shows the original extraction above the editable fields without a disclosure. Notes keep their separate input and behavior. A partial-extraction sample shows an unread amount and blocks simulated save until correction or exclusion. At that stage the production app on port 4173 was unchanged. UX Engine 2.4.0 is installed in Joshua's user skill folder. See [REVIEW-PROTOTYPES.md](REVIEW-PROTOTYPES.md) for the comparison and verified limits. The selected production integration is recorded above.
+
+The next prototype revision removes the generic transaction review checkbox, Reviewed column, and bulk review action. Ordinary rows need no confirmation. Possible duplicates use a concrete keep-or-exclude decision. Unread amounts still need correction or exclusion. Production integration must retain duplicate prevention and parser validation; do not bypass them by marking all rows reviewed.
 
 - Plan now shows editable targets only for categories without subcategories. Parent groups no longer show a General input. Both expense and income groups follow this rule.
 - Existing parent targets and direct transactions remain in storage and totals. Nonzero prior amounts appear in a note. The user can explicitly clear a prior target and save that month's plan. No category, transaction, rule, other month, or template is automatically removed or migrated.

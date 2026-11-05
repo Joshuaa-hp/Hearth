@@ -114,7 +114,6 @@ export function buildMonthCsv(state: BudgetState, month: string): string {
       'Amount (USD)',
       'Net budget impact (USD)',
       'Note',
-      'Reviewed',
     ],
   ];
   for (const row of transactions)
@@ -127,7 +126,6 @@ export function buildMonthCsv(state: BudgetState, month: string): string {
       decimalAmount(row.cents),
       decimalAmount(row.kind === 'expense' ? -row.cents : row.kind === 'transfer' ? 0 : row.cents),
       row.note ?? '',
-      row.reviewed ? 'Yes' : 'No',
     ]);
   return `\uFEFF${rows.map((row, index) => row.map((cell, column) => csvCell(cell, index === 0 || ![5, 6].includes(column))).join(',')).join('\r\n')}\r\n`;
 }

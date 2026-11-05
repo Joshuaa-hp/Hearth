@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { previewSave } from './fixtures';
 
 async function importRows(
   page: Page,
@@ -21,10 +22,18 @@ async function importRows(
   await expect(
     page.getByRole('heading', { name: 'Review transactions', exact: true }),
   ).toBeVisible();
-  await page.getByText('Change selected rows', { exact: true }).click();
-  const review = page.getByRole('button', { name: /^Mark selected flags reviewed/ });
-  if (await review.isEnabled()) await review.click();
-  await page.getByLabel('I checked the selected rows, totals, and affected months.').check();
+  // These two loan payments are separate real occurrences in the synthetic file.
+  const loans = page
+    .locator('.import-description')
+    .filter({ hasText: 'SAMPLE STUDENT LOAN PAYMENT' });
+  for (let index = 0; index < (await loans.count()); index++) {
+    await loans.nth(index).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Keep as separate', exact: true })
+      .click();
+  }
+  await previewSave(page);
   await page.getByRole('button', { name: `Save ${count} transactions`, exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Transactions', exact: true })).toBeVisible();
 }

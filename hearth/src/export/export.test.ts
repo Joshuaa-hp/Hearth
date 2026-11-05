@@ -103,6 +103,7 @@ describe('monthly export accounting', () => {
     expect(csv).toContain('"150.00","-150.00"');
     expect(csv).toContain('"500.00","0.00"');
     expect(csv).not.toContain('Next month');
+    expect(csv.split('\r\n')[0]).not.toContain('Reviewed');
     expect(() => buildMonthCsv(state(), '2026-13')).toThrow('valid month');
   });
   it('uses full category paths for children with the same name', () => {

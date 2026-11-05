@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { jsPDF } from 'jspdf';
-import { restoreSample } from './fixtures';
+import { previewSave, restoreSample } from './fixtures';
 
 test('an encrypted backup restores the budget after month deletion', async ({ page }) => {
   await restoreSample(page);
@@ -80,13 +80,19 @@ test('a real PDF file is parsed with local worker assets and legacy Promise supp
   await expect(
     page.getByRole('heading', { name: 'Review transactions', exact: true }),
   ).toBeVisible();
-  await expect(
-    page.locator('.review-row').getByRole('textbox', { name: 'Description', exact: true }),
-  ).toHaveValue('SAMPLE UTILITY');
-  await expect(
-    page.locator('.review-row').getByRole('textbox', { name: 'Amount ($)', exact: true }),
-  ).toHaveValue('42.50');
-  await page.getByLabel('I checked the selected rows, totals, and affected months.').check();
+  await page.locator('.import-description').click();
+  const editor = page.getByRole('dialog', { name: 'Transaction details', exact: true });
+  await expect(editor.getByRole('textbox', { name: 'Description', exact: true })).toHaveValue(
+    'SAMPLE UTILITY',
+  );
+  await expect(editor.getByRole('textbox', { name: 'Amount ($)', exact: true })).toHaveValue(
+    '42.50',
+  );
+  await expect(editor.locator('.import-original pre')).toContainText(
+    '10/04 SAMPLE UTILITY 42.50 100.00',
+  );
+  await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await previewSave(page);
   await page.getByRole('button', { name: 'Save 1 transaction', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Transactions', exact: true })).toBeVisible();
   await expect(page.getByText('$117.50 net spending', { exact: true })).toBeVisible();

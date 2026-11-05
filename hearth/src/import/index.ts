@@ -4,6 +4,7 @@ import type { ParseOptions, StatementPreview } from './types';
 export { parseCsv, parseCents, isoDate, classify } from './csv';
 export { parsePdfText } from './pdf-text';
 export type * from './types';
+export { StatementReadError } from './types';
 
 export async function parseStatement(file: File, options: ParseOptions): Promise<StatementPreview> {
   options.signal?.throwIfAborted();
