@@ -1,0 +1,122 @@
+[
+ {
+  "date": "2026-11-05",
+  "mode": "build",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "brand (locked Hearth)",
+  "axes": "cream/Georgia/green",
+  "hero": "not applicable, app scope",
+  "nav": "compact Hearth bar",
+  "footer": "session save preview",
+  "imagery": "local Hearth mark only",
+  "photos": [],
+  "entry": "concept=5",
+  "fingerprint": "split source pane",
+  "sections": [
+   "session totals",
+   "row controls",
+   "transaction ledger",
+   "save preview"
+  ],
+  "signature": "Ledger beside immutable source",
+  "waived": [],
+  "prompt": "Source Companion. Five local Hearth review prototypes from the shared brief and fictional fixture. Prototype mode. Preserve the existing Hearth design."
+ },
+ {
+  "date": "2026-11-05",
+  "mode": "build",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "brand (locked Hearth)",
+  "axes": "cream/Georgia/green",
+  "hero": "not applicable, app scope",
+  "nav": "compact Hearth bar",
+  "footer": "session save preview",
+  "imagery": "local Hearth mark only",
+  "photos": [],
+  "entry": "concept=4",
+  "fingerprint": "month sections",
+  "sections": [
+   "session totals",
+   "row controls",
+   "transaction ledger",
+   "save preview"
+  ],
+  "signature": "Counted month register",
+  "waived": [],
+  "prompt": "Month Register. Five local Hearth review prototypes from the shared brief and fictional fixture. Prototype mode. Preserve the existing Hearth design."
+ },
+ {
+  "date": "2026-11-05",
+  "mode": "build",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "brand (locked Hearth)",
+  "axes": "cream/Georgia/green",
+  "hero": "not applicable, app scope",
+  "nav": "compact Hearth bar",
+  "footer": "session save preview",
+  "imagery": "local Hearth mark only",
+  "photos": [],
+  "entry": "concept=3",
+  "fingerprint": "merchant index",
+  "sections": [
+   "session totals",
+   "row controls",
+   "transaction ledger",
+   "save preview"
+  ],
+  "signature": "Counted merchant batches",
+  "waived": [],
+  "prompt": "Merchant Workbench. Five local Hearth review prototypes from the shared brief and fictional fixture. Prototype mode. Preserve the existing Hearth design."
+ },
+ {
+  "date": "2026-11-05",
+  "mode": "build",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "brand (locked Hearth)",
+  "axes": "cream/Georgia/green",
+  "hero": "not applicable, app scope",
+  "nav": "compact Hearth bar",
+  "footer": "session save preview",
+  "imagery": "local Hearth mark only",
+  "photos": [],
+  "entry": "concept=2",
+  "fingerprint": "issue desk",
+  "sections": [
+   "session totals",
+   "row controls",
+   "transaction ledger",
+   "save preview"
+  ],
+  "signature": "Specific issue queues",
+  "waived": [],
+  "prompt": "Decision Desk. Five local Hearth review prototypes from the shared brief and fictional fixture. Prototype mode. Preserve the existing Hearth design."
+ },
+ {
+  "date": "2026-11-05",
+  "mode": "build",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "brand (locked Hearth)",
+  "axes": "cream/Georgia/green",
+  "hero": "not applicable, app scope",
+  "nav": "compact Hearth bar",
+  "footer": "session save preview",
+  "imagery": "local Hearth mark only",
+  "photos": [],
+  "entry": "concept=1",
+  "fingerprint": "ledger",
+  "sections": [
+   "session totals",
+   "row controls",
+   "transaction ledger",
+   "save preview"
+  ],
+  "signature": "Top range and page menu",
+  "waived": [],
+  "prompt": "Whole Ledger. Five local Hearth review prototypes from the shared brief and fictional fixture. Prototype mode. Preserve the existing Hearth design."
+ }
+]

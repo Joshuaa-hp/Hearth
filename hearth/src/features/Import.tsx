@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { BudgetState, ImportDraft, ImportDraftRow, TransactionKind } from '../domain';
 import {
   commitImport,
+  changeImportKind,
   formatMoney,
   localToday,
   prepareImport,
@@ -10,7 +11,7 @@ import {
 import { parseStatement, StatementReadError } from '../import';
 import type { AccountType } from '../import';
 import {
-  CategoryOptions,
+  KindOptions,
   Dialog,
   ErrorText,
   Icon,
@@ -19,8 +20,8 @@ import {
   dateLabel,
   kindLabels,
   monthLabel,
-  orderedCategories,
 } from '../components/UI';
+import { ImportCategoryOptions } from '../components/ImportCategoryOptions';
 import type { SaveBudget } from '../components/UI';
 import { ImportRowDialog } from './ImportRowDialog';
 
@@ -84,6 +85,7 @@ export function ImportView({
   const savingRef = useRef(false);
   const importAttemptTime = useRef<string | null>(null);
   const tableRef = useRef<HTMLDivElement>(null);
+  const saveBarRef = useRef<HTMLDivElement>(null);
   const focusAfterCategory = useRef<{ id: string; next?: string } | null>(null);
   const hasDraft = !!draft;
   useEffect(() => {
@@ -93,6 +95,48 @@ export function ImportView({
     onDirty(!!draft || reading);
   }, [draft, reading, onDirty]);
   useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => {
+    if (!hasDraft) return;
+    let keyboard = false;
+    let frame = 0;
+    const pointerInput = () => {
+      keyboard = false;
+    };
+    const keyboardInput = () => {
+      keyboard = true;
+    };
+    const keepFocusVisible = (event: FocusEvent) => {
+      const target = event.target;
+      if (!keyboard || !(target instanceof HTMLElement) || !tableRef.current?.contains(target))
+        return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const footer = saveBarRef.current?.getBoundingClientRect();
+        if (
+          footer &&
+          target.isConnected &&
+          target.getBoundingClientRect().bottom > footer.top - 8
+        ) {
+          target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+          const nextFooter = saveBarRef.current?.getBoundingClientRect();
+          if (nextFooter && target.getBoundingClientRect().bottom > nextFooter.top - 8)
+            window.scrollBy({
+              top: target.getBoundingClientRect().bottom - nextFooter.top + 16,
+              behavior: 'instant',
+            });
+        }
+      });
+    };
+    document.addEventListener('pointerdown', pointerInput, true);
+    document.addEventListener('keydown', keyboardInput, true);
+    document.addEventListener('focusin', keepFocusVisible);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('pointerdown', pointerInput, true);
+      document.removeEventListener('keydown', keyboardInput, true);
+      document.removeEventListener('focusin', keepFocusVisible);
+    };
+  }, [hasDraft]);
   useEffect(() => {
     if (!focusAfterCategory.current) return;
     const target = tableRef.current?.querySelector<HTMLElement>(
@@ -189,7 +233,13 @@ export function ImportView({
   }
   function applyCategory() {
     const target = state.categories.find((c) => c.id === bulkCategory);
-    if (!target || !draft) return;
+    if (
+      !target ||
+      !draft ||
+      target.archived ||
+      state.categories.some((c) => c.parent === target.id)
+    )
+      return;
     const affected = draft.rows.filter(
       (row) =>
         row.include &&
@@ -271,19 +321,35 @@ export function ImportView({
           (filter === 'attention' && needsAttention(row))) &&
         row.description.toLowerCase().includes(search.toLowerCase()),
     ) ?? [];
-  const shownIds = new Set(shown.map((row) => row.id));
-  const hiddenSelected = selected.filter((row) => !shownIds.has(row.id)).length;
   const pageCount = Math.max(1, Math.ceil(shown.length / 25));
   const currentPage = Math.min(page, pageCount - 1);
   const currentRows = shown.slice(currentPage * 25, currentPage * 25 + 25);
+  const currentIds = new Set(currentRows.map((row) => row.id));
+  const hiddenSelected = selected.filter((row) => !currentIds.has(row.id)).length;
+  function movePage(value: number) {
+    setPage(value);
+    if (tableRef.current) tableRef.current.scrollTop = 0;
+  }
+  function rememberRowFocus(row: ImportDraftRow) {
+    const index = currentRows.indexOf(row);
+    focusAfterCategory.current = {
+      id: row.id,
+      next: (currentRows[index + 1] ?? currentRows[index - 1])?.id,
+    };
+  }
   const sum = (kind: TransactionKind) =>
     selected.reduce((total, row) => total + (row.kind === kind ? row.cents : 0), 0);
   const edit = draft?.rows.find((row) => row.id === editing);
   const dates = draft?.rows.map((row) => row.date).sort() ?? [];
+  const filterChoices = [
+    ['all', `All ${draft?.rows.length ?? 0}`],
+    ['attention', `Needs attention ${draft?.rows.filter(needsAttention).length ?? 0}`],
+    ['selected', 'Selected'],
+  ];
   return (
     <>
       <fieldset
-        className={`busy-fields${draft ? ' import-review compact-import' : ''}`}
+        className={`busy-fields${draft ? ' import-review compact-import whole-ledger' : ''}`}
         disabled={busy}
       >
         <div className="import-heading-row">
@@ -400,35 +466,6 @@ export function ImportView({
           </section>
         ) : (
           <>
-            <div className="review-file-tools">
-              <details className="review-file-details">
-                <summary>File details</summary>
-                <div className="review-file">
-                  <div>
-                    <Icon name="file" />
-                    <span>
-                      <strong>{draft.fileName}</strong>
-                      <small>
-                        {draft.account} · {draft.rows.length} rows · {dates[0]} to {dates.at(-1)}
-                      </small>
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setDraft(null);
-                      setAccount('');
-                      setAccountType('');
-                      setFile(null);
-                      setUnparsed([]);
-                      setError('');
-                    }}
-                  >
-                    Choose another file
-                  </button>
-                </div>
-              </details>
-              <button onClick={onCancel}>Back to transactions</button>
-            </div>
             <div className="review-totals">
               <div>
                 <span>Selected</span>
@@ -467,11 +504,7 @@ export function ImportView({
             <section className="import-ledger" aria-label="Transaction review">
               <div className="import-filters">
                 <div role="group" aria-label="Review filter">
-                  {[
-                    ['all', `All ${draft.rows.length}`],
-                    ['attention', `Needs attention ${draft.rows.filter(needsAttention).length}`],
-                    ['selected', 'Selected'],
-                  ].map(([value, label]) => (
+                  {filterChoices.map(([value, label]) => (
                     <button
                       key={value}
                       aria-pressed={filter === value}
@@ -485,6 +518,22 @@ export function ImportView({
                     </button>
                   ))}
                 </div>
+                <label className="import-mobile-filter">
+                  <span className="sr-only">Review filter</span>
+                  <select
+                    value={filter}
+                    onChange={(event) => {
+                      setFilter(event.target.value);
+                      movePage(0);
+                    }}
+                  >
+                    {filterChoices.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <label>
                   <span className="sr-only">Search descriptions</span>
                   <input
@@ -498,12 +547,10 @@ export function ImportView({
                   />
                 </label>
               </div>
-              {hiddenSelected > 0 && (
-                <p className="small muted import-hidden-count">
-                  {selected.length} selected · {hiddenSelected} hidden by filters
-                </p>
-              )}
               <div className="import-selection-tools">
+                <p className="small muted import-hidden-count">
+                  {selected.length} selected, including {hiddenSelected} outside this page
+                </p>
                 <div className="import-selection">
                   <div className="actions">
                     <button onClick={() => selectMode('all')}>Select all</button>
@@ -530,14 +577,7 @@ export function ImportView({
                         value={bulkCategory}
                         onChange={(e) => setBulkCategory(e.target.value)}
                       >
-                        <option value="">Choose a category</option>
-                        {orderedCategories(state)
-                          .filter((c) => !c.archived)
-                          .map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {categoryName(state, c.id)} ({c.kind})
-                            </option>
-                          ))}
+                        <ImportCategoryOptions state={state} kind="all" />
                       </select>
                     </label>
                     <button disabled={!bulkCategory || !selected.length} onClick={applyCategory}>
@@ -546,10 +586,46 @@ export function ImportView({
                   </div>
                 </details>
               </div>
+              <nav className="import-range-nav" aria-label="Transaction navigation">
+                <div className="import-range-copy">
+                  <strong>
+                    Rows {shown.length ? currentPage * 25 + 1 : 0} to{' '}
+                    {Math.min((currentPage + 1) * 25, shown.length)} of {shown.length}
+                    {shown.length !== draft.rows.length ? ' matching' : ''}
+                  </strong>
+                  <span>{draft.rows.length} total transactions</span>
+                </div>
+                <div className="import-page-controls">
+                  <button disabled={!currentPage} onClick={() => movePage(currentPage - 1)}>
+                    Previous
+                  </button>
+                  <label>
+                    <span className="sr-only">Transaction page</span>
+                    <select
+                      value={currentPage}
+                      onChange={(event) => movePage(Number(event.target.value))}
+                    >
+                      {Array.from({ length: pageCount }, (_, index) => (
+                        <option value={index} key={index}>
+                          Page {index + 1} of {pageCount}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    disabled={currentPage >= pageCount - 1}
+                    onClick={() => movePage(currentPage + 1)}
+                  >
+                    Next
+                  </button>
+                </div>
+              </nav>
+              <p className="import-scroll-hint">Scroll the table for Amount and Category.</p>
               <div
                 className="import-ledger-scroll"
                 ref={tableRef}
                 tabIndex={0}
+                role="region"
                 aria-label="Imported transactions"
               >
                 <table>
@@ -561,9 +637,9 @@ export function ImportView({
                     <col className="import-col-include" />
                     <col className="import-col-date" />
                     <col />
+                    <col className="import-col-kind" />
                     <col className="import-col-amount" />
                     <col className="import-col-category" />
-                    <col className="import-col-details" />
                   </colgroup>
                   <thead>
                     <tr>
@@ -572,14 +648,12 @@ export function ImportView({
                         Date
                       </th>
                       <th scope="col">Description</th>
+                      <th scope="col">Type</th>
                       <th scope="col" className="number">
                         Amount
                       </th>
                       <th scope="col" className="import-category">
                         Category
-                      </th>
-                      <th scope="col" className="import-details">
-                        <span className="sr-only">Details</span>
                       </th>
                     </tr>
                   </thead>
@@ -618,6 +692,23 @@ export function ImportView({
                             <span>{row.description}</span>
                           </button>
                         </td>
+                        <td className="import-kind-cell">
+                          <select
+                            aria-label={`Type for ${row.description}`}
+                            value={row.kind}
+                            disabled={row.duplicate}
+                            onChange={(event) => {
+                              rememberRowFocus(row);
+                              editRow(
+                                row.id,
+                                changeImportKind(state, row, event.target.value as TransactionKind),
+                              );
+                              setMessage(`Type changed for ${row.description}. Totals updated.`);
+                            }}
+                          >
+                            <KindOptions />
+                          </select>
+                        </td>
                         <td
                           className="number"
                           title={kindLabels[row.kind]}
@@ -632,7 +723,7 @@ export function ImportView({
                         </td>
                         <td className="import-category">
                           {row.kind === 'transfer' ? (
-                            <span className="small muted">Transfer / payment</span>
+                            <span className="small muted">No category</span>
                           ) : (
                             <select
                               aria-label={`Category for ${row.description}`}
@@ -640,31 +731,18 @@ export function ImportView({
                               disabled={row.duplicate}
                               className={!row.category ? 'import-category-missing' : ''}
                               onChange={(e) => {
-                                const index = currentRows.indexOf(row);
-                                focusAfterCategory.current = {
-                                  id: row.id,
-                                  next: (currentRows[index + 1] ?? currentRows[index - 1])?.id,
-                                };
+                                rememberRowFocus(row);
                                 editRow(row.id, { category: e.target.value });
                                 setMessage(`Category updated for ${row.description}.`);
                               }}
                             >
-                              <CategoryOptions
+                              <ImportCategoryOptions
                                 state={state}
                                 kind={row.kind}
                                 selected={row.category}
                               />
                             </select>
                           )}
-                        </td>
-                        <td className="import-details">
-                          <button
-                            aria-label={`Details for ${row.description}`}
-                            className="icon-button"
-                            onClick={() => setEditing(row.id)}
-                          >
-                            <Icon name="arrow" />
-                          </button>
                         </td>
                       </tr>
                     ))}
@@ -686,32 +764,36 @@ export function ImportView({
                   </div>
                 )}
               </div>
-              {pageCount > 1 && (
-                <div className="pagination">
+            </section>
+            <div className="review-file-tools">
+              <details className="review-file-details">
+                <summary>File details</summary>
+                <div className="review-file">
+                  <div>
+                    <Icon name="file" />
+                    <span>
+                      <strong>{draft.fileName}</strong>
+                      <small>
+                        {draft.account} · {draft.rows.length} rows · {dates[0]} to {dates.at(-1)}
+                      </small>
+                    </span>
+                  </div>
                   <button
-                    disabled={!currentPage}
                     onClick={() => {
-                      setPage(currentPage - 1);
-                      if (tableRef.current) tableRef.current.scrollTop = 0;
+                      setDraft(null);
+                      setAccount('');
+                      setAccountType('');
+                      setFile(null);
+                      setUnparsed([]);
+                      setError('');
                     }}
                   >
-                    Previous
-                  </button>
-                  <span>
-                    Page {currentPage + 1} of {pageCount}
-                  </span>
-                  <button
-                    disabled={currentPage >= pageCount - 1}
-                    onClick={() => {
-                      setPage(currentPage + 1);
-                      if (tableRef.current) tableRef.current.scrollTop = 0;
-                    }}
-                  >
-                    Next
+                    Choose another file
                   </button>
                 </div>
-              )}
-            </section>
+              </details>
+              <button onClick={onCancel}>Back to transactions</button>
+            </div>
             {draft.extractedText && (
               <details className="extracted-text import-extracted">
                 <summary>View full extracted PDF text</summary>
@@ -722,7 +804,7 @@ export function ImportView({
             <p className="small muted import-feedback" role="status">
               {message}
             </p>
-            <div className="review-save-bar">
+            <div className="review-save-bar" ref={saveBarRef}>
               <span>
                 <strong>{selected.length} selected</strong>
                 <small>

@@ -1,0 +1,85 @@
+{
+  "results": [
+    {
+      "concept": 1,
+      "status": "passed",
+      "reachable": 64,
+      "rowHeight": 56,
+      "widths": [
+        360,
+        390,
+        768,
+        1024,
+        1440,
+        1920
+      ],
+      "scriptErrors": [],
+      "externalRequests": []
+    },
+    {
+      "concept": 2,
+      "status": "passed",
+      "reachable": 64,
+      "rowHeight": 56,
+      "widths": [
+        360,
+        390,
+        768,
+        1024,
+        1440,
+        1920
+      ],
+      "scriptErrors": [],
+      "externalRequests": []
+    },
+    {
+      "concept": 3,
+      "status": "passed",
+      "reachable": 64,
+      "rowHeight": 56,
+      "widths": [
+        360,
+        390,
+        768,
+        1024,
+        1440,
+        1920
+      ],
+      "scriptErrors": [],
+      "externalRequests": []
+    },
+    {
+      "concept": 4,
+      "status": "passed",
+      "reachable": 64,
+      "rowHeight": 56,
+      "widths": [
+        360,
+        390,
+        768,
+        1024,
+        1440,
+        1920
+      ],
+      "scriptErrors": [],
+      "externalRequests": []
+    },
+    {
+      "concept": 5,
+      "status": "passed",
+      "reachable": 64,
+      "rowHeight": 56,
+      "widths": [
+        360,
+        390,
+        768,
+        1024,
+        1440,
+        1920
+      ],
+      "scriptErrors": [],
+      "externalRequests": []
+    }
+  ],
+  "failures": []
+}

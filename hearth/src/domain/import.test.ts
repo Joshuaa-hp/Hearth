@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { createEmptyState } from './budget';
 import {
   commitImport,
+  changeImportKind,
   prepareImport,
   resolveImportIssue,
   sourceSignature,
   unresolvedImportIssues,
 } from './import';
 import type { StatementPreview } from '../import/types';
+import type { ImportDraftRow } from './types';
 
 function preview(count = 1): StatementPreview {
   return {
@@ -30,6 +32,42 @@ function preview(count = 1): StatementPreview {
 }
 
 describe('safe import commit', () => {
+  it('changes Type without changing the source, and resolves only the Type issue', async () => {
+    const state = createEmptyState();
+    state.categories = [
+      { id: 'food', name: 'Food', kind: 'expense' },
+      { id: 'salary', name: 'Salary', kind: 'income' },
+    ];
+    state.template.targets = { food: 0, salary: 0 };
+    const draft = await prepareImport(state, preview(), 'Everyday');
+    let row: ImportDraftRow = {
+      ...draft.rows[0],
+      category: 'food',
+      note: 'Keep this note',
+      issues: [
+        { kind: 'duplicate' as const, reason: 'Possible match' },
+        { kind: 'type' as const, reason: 'Uncertain source' },
+      ],
+    };
+    row = resolveImportIssue(resolveImportIssue(row, 'duplicate'), 'type');
+    const refund = changeImportKind(state, row, 'refund');
+    expect(refund.category).toBe('food');
+    expect(refund.cents).toBe(row.cents);
+    expect(refund.original).toBe(row.original);
+    expect(refund.fingerprint).toBe(row.fingerprint);
+    expect(refund.note).toBe(row.note);
+    expect(unresolvedImportIssues(refund).map((issue) => issue.kind)).toEqual(['duplicate']);
+    const back = changeImportKind(state, refund, 'expense');
+    expect(unresolvedImportIssues(back).map((issue) => issue.kind)).toEqual(['duplicate']);
+    expect(changeImportKind(state, back, 'income').category).toBe('');
+    expect(changeImportKind(state, back, 'transfer').category).toBe('');
+    expect(changeImportKind(state, row, row.kind)).toBe(row);
+    const saved = { ...row, duplicate: true };
+    expect(changeImportKind(state, saved, 'refund')).toBe(saved);
+    expect(row.category).toBe('food');
+    expect(unresolvedImportIssues(row)).toHaveLength(0);
+  });
+
   it('keeps the same candidate metadata on an unchanged import retry', async () => {
     const state = createEmptyState();
     const draft = await prepareImport(state, preview(), 'Everyday');

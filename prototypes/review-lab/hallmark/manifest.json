@@ -1,0 +1,7 @@
+[
+ {"id":"hallmark-1","name":"Whole Ledger","description":"A complete ledger with strong range controls and direct page access.","path":"hallmark/?concept=1"},
+ {"id":"hallmark-2","name":"Decision Desk","description":"Specific issue queues lead into the full transaction ledger.","path":"hallmark/?concept=2"},
+ {"id":"hallmark-3","name":"Merchant Workbench","description":"Counted merchant batches support category work and individual edits.","path":"hallmark/?concept=3"},
+ {"id":"hallmark-4","name":"Month Register","description":"A continuous cross-month register with counted month sections.","path":"hallmark/?concept=4"},
+ {"id":"hallmark-5","name":"Source Companion","description":"A stable ledger sits beside an immediate, immutable source pane.","path":"hallmark/?concept=5"}
+]

@@ -1,0 +1,127 @@
+[
+  {
+    "concept": 1,
+    "height": 1147,
+    "firstRow": 417,
+    "viewport": {
+      "x": 32,
+      "y": 369,
+      "width": 1376,
+      "height": 540,
+      "top": 369,
+      "right": 1408,
+      "bottom": 909,
+      "left": 32
+    },
+    "section": {
+      "x": 32,
+      "y": 201,
+      "width": 1376,
+      "height": 745,
+      "top": 201,
+      "right": 1408,
+      "bottom": 946,
+      "left": 32
+    }
+  },
+  {
+    "concept": 2,
+    "height": 1209,
+    "firstRow": 479,
+    "viewport": {
+      "x": 32,
+      "y": 431,
+      "width": 1376,
+      "height": 540,
+      "top": 431,
+      "right": 1408,
+      "bottom": 971,
+      "left": 32
+    },
+    "section": {
+      "x": 32,
+      "y": 263,
+      "width": 1376,
+      "height": 745,
+      "top": 263,
+      "right": 1408,
+      "bottom": 1008,
+      "left": 32
+    }
+  },
+  {
+    "concept": 3,
+    "height": 1156,
+    "firstRow": 494.59375,
+    "viewport": {
+      "x": 296,
+      "y": 446.59375,
+      "width": 1112,
+      "height": 329,
+      "top": 446.59375,
+      "right": 1408,
+      "bottom": 775.59375,
+      "left": 296
+    },
+    "section": {
+      "x": 296,
+      "y": 201,
+      "width": 1112,
+      "height": 611.59375,
+      "top": 201,
+      "right": 1408,
+      "bottom": 812.59375,
+      "left": 296
+    }
+  },
+  {
+    "concept": 4,
+    "height": 1187,
+    "firstRow": 466,
+    "viewport": {
+      "x": 32,
+      "y": 369,
+      "width": 1376,
+      "height": 580,
+      "top": 369,
+      "right": 1408,
+      "bottom": 949,
+      "left": 32
+    },
+    "section": {
+      "x": 32,
+      "y": 201,
+      "width": 1376,
+      "height": 785,
+      "top": 201,
+      "right": 1408,
+      "bottom": 986,
+      "left": 32
+    }
+  },
+  {
+    "concept": 5,
+    "height": 1227,
+    "firstRow": 417,
+    "viewport": {
+      "x": 32,
+      "y": 369,
+      "width": 1000,
+      "height": 620,
+      "top": 369,
+      "right": 1032,
+      "bottom": 989,
+      "left": 32
+    },
+    "section": {
+      "x": 32,
+      "y": 201,
+      "width": 1000,
+      "height": 825,
+      "top": 201,
+      "right": 1032,
+      "bottom": 1026,
+      "left": 32
+    }
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "label": "Ink on cream",
+    "foreground": "203C32",
+    "background": "F7F5EF",
+    "ratio": 10.98
+  },
+  {
+    "label": "Muted on cream",
+    "foreground": "52675D",
+    "background": "F7F5EF",
+    "ratio": 5.57
+  },
+  {
+    "label": "Muted on soft green",
+    "foreground": "52675D",
+    "background": "E8EFE3",
+    "ratio": 5.17
+  },
+  {
+    "label": "White on green",
+    "foreground": "FFFFFF",
+    "background": "285D4F",
+    "ratio": 7.58
+  },
+  {
+    "label": "Warning on amber",
+    "foreground": "705120",
+    "background": "FAF1DF",
+    "ratio": 6.48
+  },
+  {
+    "label": "Error on pale red",
+    "foreground": "963D31",
+    "background": "FFF0EB",
+    "ratio": 6.29
+  },
+  {
+    "label": "Field edge on white",
+    "foreground": "738678",
+    "background": "FFFFFF",
+    "ratio": 3.88
+  },
+  {
+    "label": "Focus on cream",
+    "foreground": "A66128",
+    "background": "F7F5EF",
+    "ratio": 4.42
+  },
+  {
+    "label": "Focus on white",
+    "foreground": "A66128",
+    "background": "FFFFFF",
+    "ratio": 4.81
+  }
+]

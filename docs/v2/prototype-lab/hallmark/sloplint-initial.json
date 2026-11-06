@@ -1,0 +1,43 @@
+{
+  "summary": {
+    "fails": 0,
+    "reflex": 0,
+    "warns": 1,
+    "waived": 0,
+    "rejected": 1,
+    "answered": 1,
+    "dismissed": 0,
+    "notes": 0,
+    "files": 4,
+    "render": "not run: Timed out after waiting 30000ms"
+  },
+  "findings": [
+    {
+      "gate": "waive",
+      "grade": "WAIVER",
+      "tier": "reflex",
+      "file": "C:\\Users\\Joshua\\Documents\\Finances\\prototypes\\review-lab\\hallmark\\base.css",
+      "line": 1,
+      "evidence": "malformed waiver, ignored: /* Hallmark · waive 84 · requested interacti…",
+      "fix": "Three · -separated fields: /* Hallmark · waive <gate> · <guard evidence> · <reason> */"
+    },
+    {
+      "gate": "25",
+      "grade": "WARN",
+      "tier": "reflex",
+      "file": "C:\\Users\\Joshua\\Documents\\Finances\\prototypes\\review-lab\\hallmark\\style.css",
+      "line": 50,
+      "evidence": "measure 25ch on .savebar p (28-75ch range)",
+      "fix": "Set prose measure between 45 and 75ch; a one-sentence lede or caption from 28ch"
+    },
+    {
+      "gate": "F4",
+      "grade": "ANSWERED",
+      "tier": "finish",
+      "file": "C:\\Users\\Joshua\\Documents\\Finances\\prototypes\\review-lab\\hallmark\\style.css",
+      "line": 28,
+      "evidence": "2 filled primary-button recipes: button + .issue-strip button[aria-pressed='true']",
+      "fix": "One filled primary per page; demote the rest to outline/quiet variants"
+    }
+  ]
+}

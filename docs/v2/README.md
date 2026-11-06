@@ -6,7 +6,7 @@ The web version has passed the recorded browser tests. Android debug and unsigne
 
 ## Open the new app on this computer
 
-The app now uses the selected Option A review layout. Two local design prototypes remain available separately. See [REVIEW-PROTOTYPES.md](REVIEW-PROTOTYPES.md) for links, startup instructions, and test results. The prototypes use fictional data and do not save changes to a budget.
+The app now uses Hallmark's Whole Ledger review layout. Joshua selected it from the [ten-concept review lab](prototype-lab/README.md). The lab remains at `http://127.0.0.1:4176/` with fictional data. See [Whole Ledger integration](prototype-lab/WHOLE-LEDGER-INTEGRATION.md) for the implementation and checks. The two earlier prototypes remain documented in [REVIEW-PROTOTYPES.md](REVIEW-PROTOTYPES.md).
 
 Double-click **Start Hearth.cmd** in the Finances folder. The launcher builds the app and opens `http://127.0.0.1:4173/` in your default browser. It reuses a running Hearth server. Double-click **Stop Hearth.cmd** to stop that server.
 
@@ -30,7 +30,7 @@ Restore replaces the budget in the new app. It does not merge two budgets. The s
 1. Select **Budget month**. A new installation starts with the previous month. Later visits use the last selected month.
 2. Select **Import transactions**. Choose the account type and a consistent account nickname. Select a local CSV or supported text PDF. For a PDF, check the statement ending date.
 3. Check the rows, types, categories, dates, amounts, and totals. Card payments are transfers. Card purchases count as spending. A refund reduces spending.
-4. Assign categories in the compact table. Open a description to edit the other fields. **Original from file** stays visible above the editor and does not change with edits. Notes remain separate. Use **Keep as separate** or **Exclude row** for possible duplicates. Choose **Use [type]** for uncertain transaction types. Clean rows need no review checkbox. Already saved source occurrences stay excluded, including after **Select all**.
+4. Set Type and Category in the compact table. Categories with children appear as group headings. The page menu above the table shows all pages. Selection covers all pages; its count includes rows outside the current page. On a phone, scroll the table sideways to reach Amount and Category. Open a description to edit the other fields. **Original from file** stays visible above the editor and does not change with edits. Notes remain separate. Use **Keep as separate** or **Exclude row** for possible duplicates. Change Type to correct an uncertain type, or choose **Use [type]** in the editor to accept its current type. Clean rows need no review checkbox. Already saved source occurrences stay excluded, including after **Select all**.
 5. Select **Preview save**. Check the affected months and totals. Missing categories require one explicit choice in this preview. Unread source rows block the whole import and remain visible; use a corrected file, CSV, or manual entry. Save the selected transactions. The app displays a month from the saved import. Each row belongs to the month of its own date.
 6. Use **Transactions** to correct saved rows or add a manual row. Use selection mode for batch deletion. **Clear this month** includes rows hidden by filters.
 7. Use **Plan** to set income and expense targets. Add categories and one level of subcategories in **Settings**. Archive preserves history. Removing a category from a month sets its target to zero for that month.

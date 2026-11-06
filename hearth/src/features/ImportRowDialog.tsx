@@ -8,13 +8,15 @@ import type {
 } from '../domain';
 import {
   formatMoney,
+  changeImportKind,
   parseMoney,
   resolveImportIssue,
   text,
   unresolvedImportIssues,
   validDate,
 } from '../domain';
-import { CategoryOptions, Dialog, ErrorText, kindLabels } from '../components/UI';
+import { Dialog, ErrorText, kindLabels } from '../components/UI';
+import { ImportCategoryOptions } from '../components/ImportCategoryOptions';
 
 export function OriginalSource({ source, account }: { source: ImportSource; account?: string }) {
   return (
@@ -205,7 +207,11 @@ export function ImportRowDialog({
                   value={working.category}
                   onChange={(e) => edit({ category: e.target.value })}
                 >
-                  <CategoryOptions state={state} kind={working.kind} selected={working.category} />
+                  <ImportCategoryOptions
+                    state={state}
+                    kind={working.kind}
+                    selected={working.category}
+                  />
                 </select>
               </label>
             )}
@@ -251,7 +257,7 @@ export function ImportRowDialog({
                         type="radio"
                         name="import-kind"
                         checked={working.kind === kind}
-                        onChange={() => edit({ kind, category: '' })}
+                        onChange={() => edit(changeImportKind(state, working, kind))}
                       />
                       {label}
                     </label>

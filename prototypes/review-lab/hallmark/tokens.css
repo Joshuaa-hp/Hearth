@@ -1,0 +1,19 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R5 V4 · weakest: V, preserved Hearth and varied the work sequence */
+:root {
+  --color-paper: #F7F5EF; --color-paper-2: #E8EFE3; --color-paper-3: #F1F5ED;
+  --color-surface: #FFFFFF; --color-ink: #203C32; --color-ink-2: #52675D; --color-muted: #52675D;
+  --color-rule: #DCE3D9; --color-field-edge: #738678; --color-accent: #285D4F; --color-accent-ink: #FFFFFF;
+  --color-focus: #A66128; --color-accent-hover: #1E4A3E; --color-error: #963D31;
+  --color-error-paper: #FFF0EB; --color-warning: #705120; --color-warning-paper: #FAF1DF;
+  --color-backdrop: #203C3266; --color-clear: transparent;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.125rem; --text-xl: 1.25rem; --text-title: 1.5rem;
+  --text-heading: 2.5rem; --text-heading-mobile: 2rem;
+  --space-0: 0; --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px;
+  --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px; --space-3xl: 64px;
+  --container: 1440px; --gutter: 32px; --radius-card: 16px; --radius-control: 10px; --radius-input: 9px; --radius-status: 6px;
+  --dur-micro: 120ms; --dur-short: 220ms; --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --z-sticky: 2; --z-modal: 10;
+}

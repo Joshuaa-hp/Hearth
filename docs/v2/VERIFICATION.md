@@ -2,6 +2,22 @@
 
 Use synthetic data for all tests. Record the command, result, and limits after each check. An unchecked item is not a verified feature. Checked items below refer to the tested synthetic web and core flows. Native and assistive-technology limits are listed separately.
 
+## November 5, 2026 — Whole Ledger integration
+
+Scope: apply the selected Hallmark Whole Ledger design, add inline Type, group leaf categories, and put navigation above the table. Keep source identity, data storage, saved parent assignments, and specific issue decisions. No household data was used.
+
+- `npm run build`: passed.
+- `npm test`: all 121 tests passed in 15 files.
+- `npm run format:check` and `git diff --check`: passed.
+- `node --test scripts/offline-shell.test.mjs scripts/native-config.test.mjs`: all 6 passed.
+- Full Chrome Playwright suite: all 40 tests passed before final spacing changes. Final scoped run of `e2e/import-review.pw.ts e2e/imports.pw.ts e2e/keyboard.pw.ts e2e/failed-save.pw.ts`: all 17 passed, including the added phone keyboard test.
+- `HEARTH_TEST_BROWSER=webkit` with the full Playwright suite: all 41 passed on the final build.
+- `Start-Hearth.ps1 -NoBrowser`: reused the server. Its port 4173 response matches the current built index.
+
+Checks cover page navigation, selection outside the page, grouped choices, Type accounting, duplicate decisions, original source, saved-category preservation, natural keyboard navigation, and the existing save/recovery flows. Desktop, tablet, and phone captures were reviewed. Test data is synthetic and uses separate browser contexts on port 4174. See [Whole Ledger integration](prototype-lab/WHOLE-LEDGER-INTEGRATION.md) for the UX review and exact scope.
+
+Limits: responsive browser tests do not prove physical device, native, minimum-OS, or screen-reader behavior. These checks were not repeated. The production parser still rejects partial imports with unread transaction lines. These tests ran before Joshua authorized the subsequent commit and push. They do not approve a public release.
+
 ## November 5, 2026 — compact production import review
 
 Scope: integrate the approved Option A into the app, retain immutable original source, remove generic review confirmation, and require specific decisions for duplicates and uncertain types. Preserve the existing strict unread-file block and saved-source fingerprints. New monthly CSV exports omit Reviewed. Existing backup metadata remains accepted. No storage migration or budget reset is included.

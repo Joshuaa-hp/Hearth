@@ -13,6 +13,26 @@ Foundation verification finished on November 3 at about 8:02 a.m. The foundation
 - All project records are under `docs/`. Current v2 instructions start in [README.md](README.md).
 - Joshua's morning answers and follow-up sharing request are recorded in [QUESTIONS.md](QUESTIONS.md). He confirmed optional household invitations, relative iPhone/iPad test targets, and no bank integrations. Security terms and uploaded-file formats are clarified there.
 
+## November 5 Whole Ledger integration
+
+Joshua selected Hallmark's Whole Ledger from the ten-concept comparison. The production import screen now has inline Type and Category controls, grouped child categories, and a page menu above the table. The count states how many selected rows are outside the current page. Phone controls remain readable, and the table can scroll sideways to reach Amount and Category. Original source and specific issue decisions remain in the editor.
+
+The shared Type-change function updates accounting without changing the original source. It resolves only a Type issue and invalidates earlier duplicate decisions. Existing parent-category assignments remain until the user changes them. A synthetic restore, import, save, and backup-export check confirms category and assignment preservation. No household data was opened or reset. No storage schema or parser change was needed.
+
+The production build, 121 unit tests, format checks, and 6 shell/native-configuration checks pass. All 40 Chrome tests passed before final spacing changes. After those changes and a new phone focus test, all 17 relevant Chrome import, keyboard, and failed-save tests passed. All 41 WebKit tests passed on the final build. Native and physical-device tests were not repeated. The UX Reviewer pass found no remaining blocking issue within this scope. See [Whole Ledger integration](prototype-lab/WHOLE-LEDGER-INTEGRATION.md) for exact changes and limits.
+
+Port 4173 serves the current build. The lab on port 4176 remains available. Joshua authorized committing and pushing the comparison files and Whole Ledger integration on November 5. The delivery target is `origin/codex/hearth-v2`. The Git credential route was verified as `Joshuaa-hp`, ID `51542351`, and the repository remains private. This delivery does not merge into main or create a release.
+
+## November 5 ten-concept design comparison
+
+Joshua requested Impeccable and Hallmark installation, five prototypes from each skill, and an independent architecture review. Both skills are installed in the user Codex skill folder. The architecture agent used GPT-6 Astra with extra-high reasoning. The two builders and the separate Hallmark reviewer used GPT-6.1 Sol with extra-high reasoning.
+
+The [review design lab](prototype-lab/README.md) runs at `http://127.0.0.1:4176/`. It has ten interactive concepts, one gallery, the same 64 fictional records, and the same context for both skills. Every concept has inline Type, leaf categories under parent headings, visible top navigation, immediately visible original source, and specific issue decisions. Save is a simulation. All draft data stays in memory.
+
+All ten concepts pass the shared Chrome checks. All five Impeccable and all five corrected Hallmark concepts pass the shared WebKit flows. A WebKit pointer/focus defect was found and corrected. Independent review also caught phone overlap, focus loss, and excess blank space. Those fixes passed confirmation. Automated skill-check limits remain documented. See [prototype-lab/VERIFICATION.md](prototype-lab/VERIFICATION.md).
+
+[ARCHITECTURE-OPTIONS.md](prototype-lab/ARCHITECTURE-OPTIONS.md) recommends named draft-change functions and shared derived views inside the existing React, domain, and repository boundaries. It does not recommend a storage or framework rewrite for these UI changes. The comparison itself did not change production code, saved categories, or budget data. Joshua later selected Whole Ledger; its production integration is recorded above.
+
 ## November 5 production review update
 
 Joshua approved applying Option A and pushing a commit on `codex/hearth-v2`.

@@ -6,6 +6,7 @@ import type {
   ImportIssue,
   ImportSource,
   Transaction,
+  TransactionKind,
 } from './types';
 import { casefold, sourceText, sourceTrim } from './casefold';
 import { text, validTimestamp, validateState, ValidationError } from './validation';
@@ -88,6 +89,26 @@ export function resolveImportIssue(row: ImportDraftRow, kind: ImportIssue['kind'
         : issue,
     ),
   };
+}
+
+/** A Type edit changes budget effect, never the original source occurrence. */
+export function changeImportKind(
+  state: BudgetState,
+  row: ImportDraftRow,
+  kind: TransactionKind,
+): ImportDraftRow {
+  if (row.duplicate || row.kind === kind) return row;
+  const category = state.categories.find((value) => value.id === row.category);
+  const next = {
+    ...row,
+    kind,
+    category:
+      kind !== 'transfer' && category?.kind === (kind === 'income' ? 'income' : 'expense')
+        ? row.category
+        : '',
+    issues: row.issues.map((issue) => ({ ...issue, resolution: undefined })),
+  };
+  return resolveImportIssue(next, 'type');
 }
 
 function originalValues(row: ImportSource): ImportSource {

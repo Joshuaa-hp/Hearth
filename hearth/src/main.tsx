@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { checkRuntimeSupport, renderRuntimeFailure } from './platform/runtime';
 import { initializeNativeKeyboard } from './platform/native-keyboard';
 import './styles/app.css';
+import './styles/whole-ledger.css';
 
 const root = document.getElementById('root')!;
 const support = checkRuntimeSupport();

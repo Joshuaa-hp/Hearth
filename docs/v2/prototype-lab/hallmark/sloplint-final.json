@@ -1,0 +1,250 @@
+{
+  "summary": {
+    "fails": 10,
+    "reflex": 5,
+    "warns": 10,
+    "waived": 0,
+    "rejected": 0,
+    "answered": 1,
+    "dismissed": 0,
+    "notes": 0,
+    "files": 4,
+    "render": "ran"
+  },
+  "findings": [
+    {
+      "gate": "56",
+      "grade": "FAIL",
+      "tier": "floor",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=1",
+      "line": 1,
+      "evidence": "[1280px] two sticky top:0 elements: th + th.date-cell",
+      "fix": "Offset the second sticky by banner height"
+    },
+    {
+      "gate": "56",
+      "grade": "FAIL",
+      "tier": "floor",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=2",
+      "line": 1,
+      "evidence": "[1280px] two sticky top:0 elements: th + th.date-cell",
+      "fix": "Offset the second sticky by banner height"
+    },
+    {
+      "gate": "56",
+      "grade": "FAIL",
+      "tier": "floor",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=3",
+      "line": 1,
+      "evidence": "[1280px] two sticky top:0 elements: th + th.date-cell",
+      "fix": "Offset the second sticky by banner height"
+    },
+    {
+      "gate": "56",
+      "grade": "FAIL",
+      "tier": "floor",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=4",
+      "line": 1,
+      "evidence": "[1280px] two sticky top:0 elements: th + th.date-cell",
+      "fix": "Offset the second sticky by banner height"
+    },
+    {
+      "gate": "56",
+      "grade": "FAIL",
+      "tier": "floor",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=5",
+      "line": 1,
+      "evidence": "[1280px] two sticky top:0 elements: th + th.date-cell",
+      "fix": "Offset the second sticky by banner height"
+    },
+    {
+      "gate": "73",
+      "grade": "FAIL",
+      "tier": "floor",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=1",
+      "line": 1,
+      "evidence": "[1440px] text painted under another element: p.brand-phrase over \"Sep 6\"; p.brand-phrase over \"Metro pass\"; p.brand-phr…",
+      "fix": "Give the text its own space, or put it above what covers it on a surface of its own"
+    },
+    {
+      "gate": "73",
+      "grade": "FAIL",
+      "tier": "floor",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=2",
+      "line": 1,
+      "evidence": "[1440px] text painted under another element: p.brand-phrase over \"Sep 30\"; p.brand-phrase over \"Category\"; p.brand-phra…",
+      "fix": "Give the text its own space, or put it above what covers it on a surface of its own"
+    },
+    {
+      "gate": "73",
+      "grade": "FAIL",
+      "tier": "floor",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=3",
+      "line": 1,
+      "evidence": "[1440px] text painted under another element: p.brand-phrase over \"Returned jacket\"; p.brand-phrase over \"1\"",
+      "fix": "Give the text its own space, or put it above what covers it on a surface of its own"
+    },
+    {
+      "gate": "73",
+      "grade": "FAIL",
+      "tier": "floor",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=4",
+      "line": 1,
+      "evidence": "[1440px] text painted under another element: p.brand-phrase over \"Sep 6\"; p.brand-phrase over \"Metro pass\"; p.brand-phr…",
+      "fix": "Give the text its own space, or put it above what covers it on a surface of its own"
+    },
+    {
+      "gate": "73",
+      "grade": "FAIL",
+      "tier": "floor",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=5",
+      "line": 1,
+      "evidence": "[1440px] text painted under another element: p.feedback over \"City Water\"; p.feedback over \"−$68.20\"",
+      "fix": "Give the text its own space, or put it above what covers it on a surface of its own"
+    },
+    {
+      "gate": "49b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=1",
+      "line": 1,
+      "evidence": "[320px] link \"All concepts\" wraps to 2 lines (a.gallery-link)",
+      "fix": "Shorten the label or set nowrap"
+    },
+    {
+      "gate": "49b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=2",
+      "line": 1,
+      "evidence": "[320px] link \"All concepts\" wraps to 2 lines (a.gallery-link)",
+      "fix": "Shorten the label or set nowrap"
+    },
+    {
+      "gate": "49b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=3",
+      "line": 1,
+      "evidence": "[320px] link \"All concepts\" wraps to 2 lines (a.gallery-link)",
+      "fix": "Shorten the label or set nowrap"
+    },
+    {
+      "gate": "49b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=4",
+      "line": 1,
+      "evidence": "[320px] link \"All concepts\" wraps to 2 lines (a.gallery-link)",
+      "fix": "Shorten the label or set nowrap"
+    },
+    {
+      "gate": "49b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=5",
+      "line": 1,
+      "evidence": "[320px] link \"All concepts\" wraps to 2 lines (a.gallery-link)",
+      "fix": "Shorten the label or set nowrap"
+    },
+    {
+      "gate": "F19",
+      "grade": "WARN",
+      "tier": "finish",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=1",
+      "line": 1,
+      "evidence": "[1440px] 4 font weights in running use (400, 500, 600, 700)",
+      "fix": "Three weights at most, display and body together, picked as extremes"
+    },
+    {
+      "gate": "F19",
+      "grade": "WARN",
+      "tier": "finish",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=2",
+      "line": 1,
+      "evidence": "[1440px] 4 font weights in running use (400, 500, 600, 700)",
+      "fix": "Three weights at most, display and body together, picked as extremes"
+    },
+    {
+      "gate": "F19",
+      "grade": "WARN",
+      "tier": "finish",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=3",
+      "line": 1,
+      "evidence": "[1440px] 4 font weights in running use (400, 500, 600, 700)",
+      "fix": "Three weights at most, display and body together, picked as extremes"
+    },
+    {
+      "gate": "F19",
+      "grade": "WARN",
+      "tier": "finish",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=4",
+      "line": 1,
+      "evidence": "[1440px] 4 font weights in running use (400, 500, 600, 700)",
+      "fix": "Three weights at most, display and body together, picked as extremes"
+    },
+    {
+      "gate": "F19",
+      "grade": "WARN",
+      "tier": "finish",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=5",
+      "line": 1,
+      "evidence": "[1440px] 4 font weights in running use (400, 500, 600, 700)",
+      "fix": "Three weights at most, display and body together, picked as extremes"
+    },
+    {
+      "gate": "F25",
+      "grade": "WARN",
+      "tier": "finish",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=1",
+      "line": 1,
+      "evidence": "[375px] a table opens with 2 columns off-screen (from \"Amount\")",
+      "fix": "Keep the column that names the row and the one that acts on it in view: restack each row, or pin the first column"
+    },
+    {
+      "gate": "F25",
+      "grade": "WARN",
+      "tier": "finish",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=2",
+      "line": 1,
+      "evidence": "[375px] a table opens with 2 columns off-screen (from \"Amount\")",
+      "fix": "Keep the column that names the row and the one that acts on it in view: restack each row, or pin the first column"
+    },
+    {
+      "gate": "F25",
+      "grade": "WARN",
+      "tier": "finish",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=3",
+      "line": 1,
+      "evidence": "[375px] a table opens with 2 columns off-screen (from \"Amount\")",
+      "fix": "Keep the column that names the row and the one that acts on it in view: restack each row, or pin the first column"
+    },
+    {
+      "gate": "F25",
+      "grade": "WARN",
+      "tier": "finish",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=4",
+      "line": 1,
+      "evidence": "[375px] a table opens with 2 columns off-screen (from \"Amount\")",
+      "fix": "Keep the column that names the row and the one that acts on it in view: restack each row, or pin the first column"
+    },
+    {
+      "gate": "F25",
+      "grade": "WARN",
+      "tier": "finish",
+      "file": "http://127.0.0.1:4176/hallmark/?concept=5",
+      "line": 1,
+      "evidence": "[375px] a table opens with 2 columns off-screen (from \"Amount\")",
+      "fix": "Keep the column that names the row and the one that acts on it in view: restack each row, or pin the first column"
+    },
+    {
+      "gate": "F4",
+      "grade": "ANSWERED",
+      "tier": "finish",
+      "file": "C:\\Users\\Joshua\\Documents\\Finances\\prototypes\\review-lab\\hallmark\\style.css",
+      "line": 33,
+      "evidence": "2 filled primary-button recipes: button + .issue-strip button[aria-pressed='true']",
+      "fix": "One filled primary per page; demote the rest to outline/quiet variants"
+    }
+  ]
+}

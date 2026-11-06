@@ -1,0 +1,7 @@
+[
+  {"id":"impeccable-1","name":"Open Ledger","description":"An open table with a strong page ruler and a source drawer.","path":"impeccable/?concept=1"},
+  {"id":"impeccable-2","name":"Exception Desk","description":"A counted issue queue beside the full review ledger.","path":"impeccable/?concept=2"},
+  {"id":"impeccable-3","name":"Merchant Workbench","description":"Category work by merchant, with each transaction still editable.","path":"impeccable/?concept=3"},
+  {"id":"impeccable-4","name":"Month Journey","description":"Counted month sections in one cross-month review session.","path":"impeccable/?concept=4"},
+  {"id":"impeccable-5","name":"Source Studio","description":"A stable ledger beside its original source and separate notes.","path":"impeccable/?concept=5"}
+]
