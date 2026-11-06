@@ -1,0 +1,230 @@
+/* Whole Ledger: the selected Hallmark work surface, within the existing Hearth shell. */
+.whole-ledger {
+  --ledger-surface: #fff;
+  --ledger-heading: #f5f7f2;
+  min-width: 0;
+}
+.whole-ledger .import-heading-row {
+  margin-bottom: 8px;
+}
+.whole-ledger.import-review .review-file-tools {
+  margin-bottom: 8px;
+}
+.whole-ledger .review-totals {
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  padding: 12px 0;
+  margin-bottom: 12px;
+}
+.whole-ledger .review-totals strong {
+  font-size: 18px;
+}
+.whole-ledger .import-filters {
+  margin-bottom: 8px;
+}
+.whole-ledger .import-selection-tools {
+  margin-bottom: 12px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+.whole-ledger .bulk-disclosure {
+  grid-column: auto;
+}
+.whole-ledger .import-mobile-filter {
+  display: none;
+}
+.whole-ledger .import-hidden-count {
+  margin: 0;
+}
+.whole-ledger .import-selection button {
+  font-size: 16px;
+}
+.import-range-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  background: var(--soft);
+  padding: 12px 16px;
+  border-radius: 16px 16px 0 0;
+}
+.import-range-copy {
+  display: grid;
+  gap: 2px;
+}
+.import-range-copy span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.import-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.import-page-controls label {
+  margin: 0;
+}
+.import-page-controls select {
+  width: auto;
+  min-width: 136px;
+}
+.import-scroll-hint {
+  display: none;
+}
+.whole-ledger .import-ledger-scroll {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--ledger-surface);
+  max-height: min(60dvh, 620px);
+  contain: layout paint;
+  scrollbar-gutter: stable;
+  scroll-padding: 56px 8px 12px;
+}
+.whole-ledger .import-ledger-scroll table {
+  min-width: 940px;
+}
+.whole-ledger .import-ledger-scroll thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--ledger-heading);
+}
+.whole-ledger .import-ledger-scroll th {
+  position: static;
+  background: var(--ledger-heading);
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.whole-ledger .import-ledger-scroll td,
+.whole-ledger .import-ledger-scroll .import-description,
+.whole-ledger .import-ledger-scroll select {
+  font-size: 16px;
+}
+.whole-ledger .import-ledger-scroll td {
+  padding-block: 3px;
+  height: 56px;
+}
+.whole-ledger .import-col-include {
+  width: 64px;
+}
+.whole-ledger .import-col-date {
+  width: 88px;
+}
+.whole-ledger .import-col-kind {
+  width: 188px;
+}
+.whole-ledger .import-col-amount {
+  width: 132px;
+}
+.whole-ledger .import-col-category {
+  width: 212px;
+}
+.whole-ledger .import-category {
+  display: table-cell;
+}
+.whole-ledger .import-col-category {
+  display: table-column;
+}
+.whole-ledger .review-save-bar {
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  z-index: 3;
+}
+.whole-ledger .review-save-bar > span {
+  min-width: 0;
+}
+@media (max-width: 1250px) {
+  .whole-ledger .import-scroll-hint {
+    display: block;
+    margin: 0;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: var(--muted);
+    background: var(--ledger-heading);
+  }
+}
+@media (max-width: 700px) {
+  .whole-ledger .import-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 8px;
+  }
+  .whole-ledger .import-filters > [role='group'] {
+    display: none;
+  }
+  .whole-ledger .import-mobile-filter {
+    display: flex;
+  }
+  .whole-ledger .import-filters input,
+  .whole-ledger .import-filters select {
+    padding-inline: 8px;
+  }
+  .whole-ledger .import-hidden-count {
+    flex-basis: 100%;
+  }
+  .whole-ledger .import-ledger-scroll table {
+    min-width: 666px;
+    width: 100%;
+  }
+  .whole-ledger .import-col-include {
+    width: 48px;
+  }
+  .whole-ledger .import-col-kind {
+    width: 168px;
+  }
+  .whole-ledger .import-col-amount {
+    width: 128px;
+  }
+  .whole-ledger .import-col-category {
+    width: 190px;
+  }
+  .whole-ledger .import-ledger-scroll td,
+  .whole-ledger .import-ledger-scroll th {
+    padding-inline: 4px;
+  }
+  .whole-ledger .import-ledger-scroll .import-include {
+    width: 40px;
+  }
+  .whole-ledger .review-totals {
+    padding: 8px 0;
+    gap: 8px;
+  }
+  .whole-ledger .import-selection-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: space-between;
+  }
+  .whole-ledger .bulk-disclosure[open] {
+    flex-basis: 100%;
+  }
+  .import-range-nav {
+    padding: 12px;
+  }
+  .import-page-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .import-page-controls button {
+    padding-inline: 10px;
+  }
+  .import-page-controls select {
+    min-width: 0;
+    width: 100%;
+    padding-inline: 8px;
+  }
+  .import-page-controls label {
+    flex: 1;
+    min-width: 0;
+  }
+  .whole-ledger .review-save-bar {
+    bottom: var(--mobile-nav-height);
+    padding: 12px 0;
+    margin-top: 8px;
+  }
+}

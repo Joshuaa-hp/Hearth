@@ -1,5 +1,7 @@
 # Hearth household budget
 
+The new React and TypeScript app is in development in `hearth/`. Start with the [Hearth v2 guide](v2/README.md) for the new app. **Start Hearth.cmd** opens v2 on port 4173. **Start Budget.cmd** opens the existing Python app on port 8765. Each app has separate storage. The instructions below describe the existing Python app.
+
 A private, local household budget app. It imports Chase transaction downloads, provides an editable review, and compares actual activity with your monthly plan.
 
 ## Open the app
@@ -104,6 +106,8 @@ Use the same Python runtime as the app (or substitute `.\.venv\Scripts\python.ex
 Start with [DEVELOPMENT.md](DEVELOPMENT.md), then [PLAN.md](PLAN.md). Private historical notes in HANDOFF.md are excluded from Git. All project Markdown documentation belongs in this `docs` directory, including future agent handoff notes. Do not add root-level memory Markdown files.
 
 ## Git and moving between machines
+
+Only `Joshuaa-hp` may make commits and GitHub changes for this project. Read [GITHUB-IDENTITY.md](GITHUB-IDENTITY.md) before Git work. Configure and verify each new clone and each authentication route separately.
 
 The private GitHub repository stores source code and sanitized documentation only. It does not sync budgets, statements, exports, backups, or local seeds. Clone the repository, follow setup above, and transfer a budget backup separately through a private channel if needed. Never force-add ignored financial files. Review `git diff --cached` before every commit.
 

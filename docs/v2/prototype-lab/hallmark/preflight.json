@@ -1,0 +1,17 @@
+{
+  "scanned": "2026-11-05",
+  "skill": "Hallmark v2.0.0",
+  "scope": "app",
+  "mode": "prototype",
+  "findings": {
+    "fonts": "Local Georgia headings and system body, hearth/src/styles/app.css:2 and :167",
+    "palette": "Locked Hearth cream, green, ink, muted, border, soft green, white, and existing amber/red",
+    "motion": "No decorative animation; reduced-motion support",
+    "spacing": "Locked 4/8/12/16/24/32/48px scale; 56px rows and 48px controls",
+    "framework": "Production React and TypeScript; requested prototypes use self-contained local HTML/CSS/JS"
+  },
+  "preserve": ["Hearth brand", "immutable source", "integer cents", "specific issue decisions", "separate notes"],
+  "introduce": ["five review work patterns", "inline Type", "grouped leaf categories", "top navigation", "full-session selection counts"],
+  "themeDeal": "Skipped because DESIGN.md is locked",
+  "material": "Shared fictional fixture and local Hearth mark only"
+}

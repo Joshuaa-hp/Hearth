@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/
+android/
+ios/
+public/pdfjs/
+public/fonts/
+public/THIRD_PARTY_NOTICES.txt
+playwright-report/
+test-results/

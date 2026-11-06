@@ -1,0 +1,350 @@
+[
+  {
+    "concept": 1,
+    "records": [
+      {
+        "text": "Include Metro pass",
+        "row": "sample-12",
+        "top": "p.brand-phrase",
+        "point": {
+          "x": 122.3046875,
+          "y": 823.5
+        },
+        "clip": {
+          "top": 122,
+          "bottom": 662,
+          "left": 32,
+          "right": 1408
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      },
+      {
+        "text": "Sep 6",
+        "row": "sample-12",
+        "top": "p.brand-phrase",
+        "point": {
+          "x": 123.640625,
+          "y": 813
+        },
+        "clip": {
+          "top": 122,
+          "bottom": 662,
+          "left": 32,
+          "right": 1408
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      },
+      {
+        "text": "Metro pass",
+        "row": "sample-12",
+        "top": "p.brand-phrase",
+        "point": {
+          "x": 232.203125,
+          "y": 813
+        },
+        "clip": {
+          "top": 122,
+          "bottom": 662,
+          "left": 32,
+          "right": 1408
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      },
+      {
+        "text": "−$52.07",
+        "row": "sample-12",
+        "top": "p.brand-phrase",
+        "point": {
+          "x": 1148.2265625,
+          "y": 813
+        },
+        "clip": {
+          "top": 122,
+          "bottom": 662,
+          "left": 32,
+          "right": 1408
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      }
+    ]
+  },
+  {
+    "concept": 2,
+    "records": [
+      {
+        "text": "Include City Water",
+        "row": "sample-59",
+        "top": "p.brand-phrase",
+        "point": {
+          "x": 119.9140625,
+          "y": 824
+        },
+        "clip": {
+          "top": 122,
+          "bottom": 662,
+          "left": 32,
+          "right": 1408
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      },
+      {
+        "text": "Sep 30",
+        "row": "sample-59",
+        "top": "p.brand-phrase",
+        "point": {
+          "x": 127.953125,
+          "y": 813.5
+        },
+        "clip": {
+          "top": 122,
+          "bottom": 662,
+          "left": 32,
+          "right": 1408
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      },
+      {
+        "text": "Category",
+        "row": "sample-59",
+        "top": "p.brand-phrase",
+        "point": {
+          "x": 225.0390625,
+          "y": 814
+        },
+        "clip": {
+          "top": 122,
+          "bottom": 662,
+          "left": 32,
+          "right": 1408
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      },
+      {
+        "text": "City Water",
+        "row": "sample-59",
+        "top": "p.brand-phrase",
+        "point": {
+          "x": 303.9453125,
+          "y": 813.5
+        },
+        "clip": {
+          "top": 122,
+          "bottom": 662,
+          "left": 32,
+          "right": 1408
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      },
+      {
+        "text": "−$85.96",
+        "row": "sample-59",
+        "top": "p.brand-phrase",
+        "point": {
+          "x": 1148.2265625,
+          "y": 813.5
+        },
+        "clip": {
+          "top": 122,
+          "bottom": 662,
+          "left": 32,
+          "right": 1408
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      }
+    ]
+  },
+  {
+    "concept": 3,
+    "records": [
+      {
+        "text": "Returned jacket",
+        "row": "merchant index",
+        "top": "p.brand-phrase",
+        "point": {
+          "x": 98.9453125,
+          "y": 810.09375
+        },
+        "clip": {
+          "top": 18.59375,
+          "bottom": 698.59375,
+          "left": 32,
+          "right": 272
+        },
+        "overflow": "auto",
+        "contain": "none"
+      },
+      {
+        "text": "1",
+        "row": "merchant index",
+        "top": "p.brand-phrase",
+        "point": {
+          "x": 255.6875,
+          "y": 810.09375
+        },
+        "clip": {
+          "top": 18.59375,
+          "bottom": 698.59375,
+          "left": 32,
+          "right": 272
+        },
+        "overflow": "auto",
+        "contain": "none"
+      }
+    ]
+  },
+  {
+    "concept": 4,
+    "records": [
+      {
+        "text": "Include Corner Market",
+        "row": "sample-09",
+        "top": "p.feedback",
+        "point": {
+          "x": 132.5546875,
+          "y": 664.5
+        },
+        "clip": {
+          "top": 82,
+          "bottom": 662,
+          "left": 32,
+          "right": 1408
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      },
+      {
+        "text": "Include Metro pass",
+        "row": "sample-12",
+        "top": "p.brand-phrase",
+        "point": {
+          "x": 122.3046875,
+          "y": 832.5
+        },
+        "clip": {
+          "top": 82,
+          "bottom": 662,
+          "left": 32,
+          "right": 1408
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      },
+      {
+        "text": "Sep 6",
+        "row": "sample-12",
+        "top": "p.brand-phrase",
+        "point": {
+          "x": 123.640625,
+          "y": 822
+        },
+        "clip": {
+          "top": 82,
+          "bottom": 662,
+          "left": 32,
+          "right": 1408
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      },
+      {
+        "text": "Metro pass",
+        "row": "sample-12",
+        "top": "p.brand-phrase",
+        "point": {
+          "x": 232.203125,
+          "y": 822
+        },
+        "clip": {
+          "top": 82,
+          "bottom": 662,
+          "left": 32,
+          "right": 1408
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      },
+      {
+        "text": "−$52.07",
+        "row": "sample-12",
+        "top": "p.brand-phrase",
+        "point": {
+          "x": 1148.2265625,
+          "y": 822
+        },
+        "clip": {
+          "top": 82,
+          "bottom": 662,
+          "left": 32,
+          "right": 1408
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      }
+    ]
+  },
+  {
+    "concept": 5,
+    "records": [
+      {
+        "text": "Include City Water",
+        "row": "sample-11",
+        "top": "p.feedback",
+        "point": {
+          "x": 119.9140625,
+          "y": 687.5
+        },
+        "clip": {
+          "top": 42,
+          "bottom": 662,
+          "left": 32,
+          "right": 1032
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      },
+      {
+        "text": "City Water",
+        "row": "sample-11",
+        "top": "p.feedback",
+        "point": {
+          "x": 141.8671875,
+          "y": 677
+        },
+        "clip": {
+          "top": 42,
+          "bottom": 662,
+          "left": 32,
+          "right": 1032
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      },
+      {
+        "text": "−$68.20",
+        "row": "sample-11",
+        "top": "p.feedback",
+        "point": {
+          "x": 800.2265625,
+          "y": 677
+        },
+        "clip": {
+          "top": 42,
+          "bottom": 662,
+          "left": 32,
+          "right": 1032
+        },
+        "overflow": "auto",
+        "contain": "layout paint"
+      }
+    ]
+  }
+]

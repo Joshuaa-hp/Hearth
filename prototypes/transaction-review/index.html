@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Hearth · Review prototypes</title>
+    <link rel="icon" href="./hearth.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to review</a>
+    <aside class="rail" aria-label="Hearth prototype frame">
+      <a class="brand" href="./"
+        ><img src="./hearth.svg" alt="" width="34" height="34" />hearth</a
+      >
+      <div class="frame-nav" aria-label="Current section: Transactions">
+        <span><span aria-hidden="true">▦</span>Month</span>
+        <span class="current"
+          ><span aria-hidden="true">☷</span>Transactions</span
+        >
+        <span><span aria-hidden="true">▥</span>Plan</span>
+        <span><span aria-hidden="true">⚙</span>Settings</span>
+      </div>
+      <div class="rail-foot">
+        <p class="phrase">A little time here.<br />More time together.</p>
+        <p class="sample-label">Design prototype<br />Sample data only</p>
+      </div>
+    </aside>
+    <main id="main">
+      <div class="prototype-strip">
+        <span class="sample-label">REVIEW PAGE · PROTOTYPE</span>
+        <nav class="switcher" aria-label="Compare layouts">
+          <a href="?layout=inline" data-layout="inline">A · Inline categories</a
+          ><a href="?layout=focus" data-layout="focus">B · Details panel</a>
+        </nav>
+      </div>
+      <header class="page-heading">
+        <h1>Review transactions</h1>
+        <ol class="steps" aria-label="Import progress">
+          <li>✓ File</li>
+          <li aria-current="step">2 Review</li>
+          <li>3 Saved</li>
+        </ol>
+      </header>
+      <div class="file-line">
+        <span
+          >September 2026 <span aria-hidden="true">/</span> Everyday account
+          <span aria-hidden="true">/</span> 24 sample rows</span
+        ><button class="text-button" id="file-details">
+          File details <span aria-hidden="true">↗</span>
+        </button>
+      </div>
+      <section class="totals" aria-label="Selected transaction totals">
+        <div><span>Selected</span><strong id="total-selected"></strong></div>
+        <div><span>Income</span><strong id="total-income"></strong></div>
+        <div><span>Net spending</span><strong id="total-spend"></strong></div>
+        <div><span>Transfers</span><strong id="total-transfers"></strong></div>
+      </section>
+      <div class="notice">
+        <span
+          ><b>PDF check</b> Compare dates, amounts, and totals with your
+          statement.</span
+        ><button id="notice-details" class="text-button">Details</button>
+      </div>
+      <section class="review" aria-label="Transaction review">
+        <div class="toolbar">
+          <div class="filters" role="group" aria-label="Filter transactions">
+            <button data-filter="all" aria-pressed="true">
+              All <span id="all-count">24</span></button
+            ><button data-filter="attention" aria-pressed="false">
+              Needs attention <span id="attention-count"></span></button
+            ><button data-filter="selected" aria-pressed="false">
+              Selected
+            </button>
+          </div>
+          <label class="search"
+            ><span class="sr-only">Search descriptions</span
+            ><span aria-hidden="true">⌕</span
+            ><input
+              id="search"
+              type="search"
+              placeholder="Search descriptions"
+              autocomplete="off"
+          /></label>
+        </div>
+        <div class="selection-bar">
+          <span id="selection-scope"></span>
+          <div class="selection-actions">
+            <button class="text-button" id="select-all">Select all</button>
+            <details class="bulk-menu">
+              <summary>Bulk actions <span aria-hidden="true">⌄</span></summary>
+              <div class="bulk-content">
+                <p>Applies to all selected rows, including hidden rows.</p>
+                <button id="bulk-category">Change category</button
+                ><button id="clear-selection">Clear selection</button>
+              </div>
+            </details>
+          </div>
+        </div>
+        <div class="workspace">
+          <div
+            class="table-region"
+            tabindex="0"
+            aria-label="Sample transactions"
+          >
+            <table>
+              <caption class="sr-only">
+                Sample transactions. Include selects rows for the save preview.
+                Open a description to edit its details or resolve a flagged
+                issue.
+              </caption>
+              <colgroup id="columns"></colgroup>
+              <thead>
+                <tr id="head-row"></tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+            <div id="empty" class="empty" hidden>
+              <h2>No matching transactions</h2>
+              <p>Try another description or clear the filters.</p>
+              <button id="clear-filters">Clear filters</button>
+            </div>
+          </div>
+          <aside
+            id="inspector"
+            class="inspector"
+            aria-label="Transaction details"
+            hidden
+          ></aside>
+        </div>
+      </section>
+      <footer class="save-bar">
+        <div><strong id="save-count"></strong><span id="save-help"></span></div>
+        <button class="primary" id="preview-save">
+          Preview save <span aria-hidden="true">→</span>
+        </button>
+      </footer>
+      <p id="feedback" class="feedback" role="status" aria-live="polite">
+        Sample edits stay on this page. Reload to reset.
+      </p>
+    </main>
+    <dialog id="details-dialog" aria-label="Edit sample transaction"></dialog>
+    <dialog id="info-dialog" aria-labelledby="info-title">
+      <div class="dialog-header">
+        <h2 id="info-title"></h2>
+        <button
+          class="icon-button"
+          data-close="info-dialog"
+          aria-label="Close details"
+        >
+          ×
+        </button>
+      </div>
+      <div id="info-content"></div>
+      <button data-close="info-dialog">Done</button>
+    </dialog>
+    <dialog id="bulk-dialog" aria-labelledby="bulk-title">
+      <div class="dialog-header">
+        <h2 id="bulk-title">Change selected categories</h2>
+        <button
+          class="icon-button"
+          data-close="bulk-dialog"
+          aria-label="Close category editor"
+        >
+          ×
+        </button>
+      </div>
+      <p id="bulk-scope"></p>
+      <label class="field">Category<select id="bulk-choice"></select></label>
+      <p class="muted">
+        Expense categories also apply to refunds. Income uses income categories.
+        Transfers stay excluded from spending.
+      </p>
+      <div class="dialog-actions">
+        <button data-close="bulk-dialog">Cancel</button
+        ><button id="apply-bulk" class="primary">Apply category</button>
+      </div>
+    </dialog>
+    <dialog id="save-dialog" aria-labelledby="save-title">
+      <div class="dialog-header">
+        <h2 id="save-title">Check your import</h2>
+        <button
+          class="icon-button"
+          data-close="save-dialog"
+          aria-label="Close save preview"
+        >
+          ×
+        </button>
+      </div>
+      <div id="save-summary"></div>
+      <div class="dialog-actions">
+        <button data-close="save-dialog">Back to review</button
+        ><button class="primary" id="confirm-preview">Simulate save</button>
+      </div>
+    </dialog>
+  </body>
+</html>

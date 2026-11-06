@@ -1,0 +1,29 @@
+{
+  "appId": "local.hearth.budget",
+  "appName": "Hearth",
+  "webDir": "dist",
+  "loggingBehavior": "none",
+  "server": {
+    "hostname": "localhost",
+    "iosScheme": "capacitor",
+    "androidScheme": "https",
+    "cleartext": false,
+    "errorPath": "unsupported.html",
+    "allowNavigation": []
+  },
+  "android": {
+    "minWebViewVersion": 110,
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": { "limitsNavigationsToAppBoundDomains": true, "webContentsDebuggingEnabled": false },
+  "plugins": {
+    "CapacitorHttp": { "enabled": false },
+    "Keyboard": { "resize": "native" },
+    "CapacitorSQLite": {
+      "iosDatabaseLocation": "Library/CapacitorDatabase",
+      "iosIsEncryption": false,
+      "androidIsEncryption": false
+    }
+  }
+}
